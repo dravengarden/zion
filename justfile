@@ -6,6 +6,8 @@ default:
 verify:
     python tools/check_public_hygiene.py
     python -m unittest discover -s tools -p 'test_public_hygiene.py'
+    vasco spec check
+    vasco check --only=index
     ruff format --check tools experiments
     ruff check tools experiments
     rumdl check AGENTS.md README.md CONTRIBUTING.md SECURITY.md docs/*.md

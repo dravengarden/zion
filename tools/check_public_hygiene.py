@@ -57,14 +57,20 @@ CHECKER = "tools/check_public_hygiene.py"
 ALLOWLIST = "tools/public_hygiene_allowlist.json"
 ZION_REPO_URL = "https://github.com/dravengarden/zion.git"
 BLITZ_REPO_URL = "https://github.com/dravengarden/blitz-mcp.git"
+VASCO_FLAKE_URL = "github:dravengarden/vasco/27001c17ef4ac85a675dcefd6d0d504734df92d9"
+VASCO_LOCK_OWNER_LINE = '        "owner": "dravengarden",'
 URL_ALLOWLIST = {
     "README.md": (ZION_REPO_URL,),
     "Cargo.lock": (BLITZ_REPO_URL,),
     "crates/zion/Cargo.toml": (BLITZ_REPO_URL,),
+    "flake.nix": (VASCO_FLAKE_URL,),
 }
 # An exact definition line, not a checker-file-wide exception.
 RULE_LINES = {f'    "{value}",' for value in (*INTERNAL_IDENTIFIERS, *INTERNAL_PATHS)}
 RULE_LINES.update({f'ZION_REPO_URL = "{ZION_REPO_URL}"', f'BLITZ_REPO_URL = "{BLITZ_REPO_URL}"'})
+RULE_LINES.update(
+    {f'VASCO_FLAKE_URL = "{VASCO_FLAKE_URL}"', f"VASCO_LOCK_OWNER_LINE = {VASCO_LOCK_OWNER_LINE!r}"}
+)
 
 RULE_LINES.add(f'COPYRIGHT_LINE = "{COPYRIGHT_LINE}"')
 
@@ -205,6 +211,10 @@ def scan_text(path, data, allowed_hex=(), reviewed=False):
         if (path == CHECKER and line in RULE_LINES) or (
             path == "LICENSE" and line == COPYRIGHT_LINE
         ):
+            continue
+        # Nix serializes the public input owner separately from its repo URL.
+        # Only the exact owner line in the reviewed, byte-pinned lock is allowed.
+        if path == "flake.lock" and reviewed and line == VASCO_LOCK_OWNER_LINE:
             continue
         sanitized = content_without_public_urls(path, line)
         if DENIED.search(sanitized):

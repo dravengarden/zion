@@ -21,6 +21,11 @@ change instance release pins as part of a product change. Public product
 source, documentation, examples and fixtures must not contain real private
 instance data; see [contributing](CONTRIBUTING.md).
 
+Put new durable requirements and designs in [Living Specs](specs/README.md)
+and architectural decisions in `specs/decisions/`. Keep runbooks and research
+in `docs/`; do not add dated plan or design files there. Migrate existing
+contracts incrementally without removing their legacy documentation.
+
 ## Data and inference
 
 - New memory and request IDs use lowercase Crockford Base32 `mem-<8>` and

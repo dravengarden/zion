@@ -16,9 +16,11 @@ Use disposable instances and wholly synthetic data. Never commit private
 configuration, credentials, real observations, memories, host identifiers
 or private evaluation receipts.
 
-Put durable design and operation guidance in `docs/` and link each new
-page from [the index](docs/INDEX.md). Explain why a change is needed, what
-was verified, any compatibility impact, and which checks were not run.
+Put new durable requirements and designs in [Living Specs](specs/README.md),
+with decisions under `specs/decisions/`. Keep operational guidance in
+`docs/` and link each new docs page from [the index](docs/INDEX.md).
+Explain why a change is needed, what was verified, any compatibility impact,
+and which checks were not run.
 See [security](SECURITY.md) for handling sensitive reports.
 
 The public-hygiene gate in `just verify` checks source, paths, symlinks and

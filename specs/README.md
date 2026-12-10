@@ -1,0 +1,30 @@
+# Living Specs
+
+This is the navigation map for Zion's public product requirements and
+architectural decisions. Adoption is incremental: areas without a Living
+Spec still use the existing [product documentation](../docs/INDEX.md).
+
+Start with the [architecture overview](architecture/overview.md).
+The [area map](vasco-spec.ts) connects source paths to their Living Specs.
+During migration, every area keeps `requireSpec: false`; only existing
+Living Spec files are registered.
+
+<!-- vasco:auto-index:start -->
+
+## specs/architecture
+
+- [Architecture overview](architecture/overview.md)
+
+<!-- vasco:auto-index:end -->
+
+## Workflow
+
+Use Living Specs for durable requirements, `specs/decisions/` for accepted
+architecture decisions, and `specs/changes/` for active change packages.
+Closed changes are archived in Git history via Vasco-Closed trailers, not an
+archive directory. Keep runbooks and evaluation evidence in `docs/`.
+
+From the pinned development shell, run `vasco spec check`,
+`vasco check --only=index` and `vasco spec audit`. The product's
+`just verify` gate checks specs, index coverage and public hygiene.
+Vasco parses the metadata statically; no TypeScript package is required.

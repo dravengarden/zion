@@ -69,8 +69,8 @@
       "sha256": "c1e7abf6f84152e9497c3a41deb362670e724c344f1e3e01d8b8c07a6f3121b9"
     },
     "flake.lock": {
-      "reason": "Public nixpkgs revision and build input hash",
-      "sha256": "98465558705efd274a0a317953a49e692858a72e34bb3d84464c648ced0e11d4"
+      "reason": "Public pinned nixpkgs and Vasco dependencies and their build input hashes",
+      "sha256": "cd14a9458fb4e0bc92cc8c73ba962202e1a863157278756421d8c2b0dbbdd18b"
     },
     "runtime/dependencies.json": {
       "reason": "Public runtime package integrity and binary digests",

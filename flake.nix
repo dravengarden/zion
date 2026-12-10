@@ -1,7 +1,11 @@
 {
   description = "Zion shared memory service";
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-  outputs = { self, nixpkgs }:
+  inputs.vasco = {
+    url = "github:dravengarden/vasco/27001c17ef4ac85a675dcefd6d0d504734df92d9";
+    inputs.nixpkgs.follows = "nixpkgs";
+  };
+  outputs = { self, nixpkgs, vasco }:
     let
       systems = [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ];
       forAll = f: nixpkgs.lib.genAttrs systems (system: f (import nixpkgs { inherit system; }));
@@ -49,7 +53,8 @@
           # Python runs the development tools under tools/ only.
           packages = [ pkgs.python3 pkgs.just pkgs.ruff pkgs.rumdl pkgs.git
             pkgs.shellcheck pkgs.shfmt pkgs.nodejs
-            pkgs.cargo pkgs.rustc pkgs.clippy pkgs.rustfmt ]
+            pkgs.cargo pkgs.rustc pkgs.clippy pkgs.rustfmt
+            vasco.packages.${pkgs.stdenv.hostPlatform.system}.default ]
             ++ pkgs.lib.optionals pkgs.stdenv.isLinux
               [ pkgs.bubblewrap pkgs.gcc pkgs.pkg-config pkgs.libseccomp ];
         };

@@ -1,3 +1,8 @@
+---
+type: docs_index
+description: Zion product contracts, operations and research.
+---
+
 # Documentation index
 
 ## Product contracts

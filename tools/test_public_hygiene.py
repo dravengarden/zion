@@ -63,6 +63,17 @@ class HygieneTest(unittest.TestCase):
             hygiene.scan_text("LICENSE", line + b"\n" + hygiene.INTERNAL_IDENTIFIERS[0].encode())
         )
 
+    def test_vasco_pin_and_reviewed_lock_allowances_are_narrow(self):
+        url = hygiene.VASCO_FLAKE_URL.encode()
+        owner = hygiene.VASCO_LOCK_OWNER_LINE.encode()
+        self.assertEqual(hygiene.scan_text("flake.nix", url), [])
+        self.assertTrue(hygiene.scan_text("specs/example.md", url))
+        self.assertTrue(hygiene.scan_text("flake.nix", url + b"-private"))
+        self.assertEqual(hygiene.scan_text("flake.lock", owner, reviewed=True), [])
+        self.assertTrue(hygiene.scan_text("flake.lock", owner))
+        self.assertTrue(hygiene.scan_text("specs/example.md", owner, reviewed=True))
+        self.assertTrue(hygiene.scan_text("flake.lock", owner + b" extra", reviewed=True))
+
     def test_hex_literals_require_exact_value_and_path(self):
         token32, token64 = "a" * 32, "B" * 64
         allowlist = hygiene.Allowlist({}, {"example.rs": {token32}})
@@ -208,6 +219,19 @@ class HygieneTest(unittest.TestCase):
         index = (docs / "INDEX.md").read_text()
         links = set(re.findall(r"\]\(([^)]+\.md)\)", index))
         self.assertEqual(links, {path.name for path in docs.glob("*.md")} - {"INDEX.md"})
+
+    def test_specs_are_scanned_as_tracked_and_untracked_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            specs = root / "specs"
+            specs.mkdir()
+            (specs / "README.md").write_text(hygiene.INTERNAL_IDENTIFIERS[-1] + "\n")
+            subprocess.run(["git", "-C", str(root), "add", "specs/README.md"], check=True)
+            (specs / "vasco-spec.ts").write_text("a" * 64)
+            _, problems = hygiene.check(hygiene.worktree_entries(root), hygiene.Allowlist({}, {}))
+            self.assertIn("specs/README.md:1: private identifier/path", problems)
+            self.assertIn("specs/vasco-spec.ts:1: unreviewed long hexadecimal literal", problems)
 
 
 if __name__ == "__main__":
