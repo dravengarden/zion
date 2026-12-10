@@ -1,18 +1,17 @@
-//! Operator, client and worker entrypoints, with the Python release's commands
-//! and options so service units and extractor argv only change their executable.
+//! Operator, client and worker entrypoints.
 
 use crate::adapters::{configuration, hook, mcp};
 use crate::consolidation::{CONDENSE_LIMIT, consolidate, consolidation_due, require_extractor};
 use crate::fs::{self, atomic, load};
 use crate::json::{as_int, canonical, canonical_string};
-use crate::migration::import_native;
+use crate::migration::{import_native, migrate_instance};
 use crate::model::{Refusal, Result, identity};
 use crate::reflection::{
     BATCH_BYTES, DRIVER_DEADLINE, NATIVE_TIMEOUT, Settings, infer_codex, reflect,
 };
 use crate::retrieval::POLICY as RETRIEVAL_POLICY;
 use crate::service::{Application, Client, serve};
-use crate::store::{Archive, Store};
+use crate::store::{Archive, STORAGE_SCHEMA, Store};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::io::Read;
@@ -22,7 +21,7 @@ use std::time::{Duration, Instant};
 
 const DEFAULT_RUNTIME: &str = "local";
 
-const USAGE: &str = "usage: zion {init,serve,upgrade-storage,status,checkpoint,reflect,work,collect,report,feedback,consolidate,call,mcp,hook,infer-codex,import-native,version} [options]";
+const USAGE: &str = "usage: zion {init,serve,migrate-instance,status,checkpoint,reflect,work,collect,report,feedback,consolidate,call,mcp,hook,infer-codex,import-native,version} [options]";
 
 /// Parsed `--name value` options, repeated ones in order, and positionals.
 struct Arguments {
@@ -136,7 +135,7 @@ fn initialize(
         "schema": 1,
         "instance": root.file_name().unwrap_or_default().to_string_lossy(),
         "product_version": crate::VERSION,
-        "storage_schema": 2,
+        "storage_schema": STORAGE_SCHEMA,
         "api_version": 1,
         "projects": projects,
         "retrieval_policy": RETRIEVAL_POLICY,
@@ -149,7 +148,7 @@ fn initialize(
     let mut bytes = canonical(&instance);
     bytes.push(b'\n');
     atomic(&root.join("instance.json"), &bytes)?;
-    atomic(&root.join(".gitignore"), b".zion/\n.matrix/\n*.tmp\n")?;
+    atomic(&root.join(".gitignore"), b".zion/\n*.tmp\n")?;
     let mut clients = Vec::new();
     for provider in ["operator", "codex", "claude"] {
         let token = fs::random_hex(32);
@@ -298,6 +297,45 @@ fn work(root: &Path, once: bool) -> Result<Value> {
 
 fn command(name: &str, arguments: &Arguments) -> std::result::Result<Option<Value>, CommandError> {
     let usage = |message: String| CommandError::Usage(message);
+    let (options, flags): (&[&str], &[&str]) = match name {
+        "version" => (&[], &[]),
+        "init" => (
+            &["instance", "owner", "project", "port", "runtime", "machine"],
+            &[],
+        ),
+        "serve" => (&["instance", "bind", "port", "cert", "key"], &[]),
+        "migrate-instance" => (&["instance"], &["--dry-run"]),
+        "import-native" => (
+            &[
+                "instance", "owner", "provider", "project", "machine", "runtime", "thread",
+                "source",
+            ],
+            &["--activate"],
+        ),
+        "checkpoint" => (&["instance"], &["--push"]),
+        "report" => (&["instance", "days"], &[]),
+        "feedback" => (&["instance", "request-id", "verdict"], &[]),
+        "consolidate" => (&["instance", "limit", "condense-limit"], &["--dry-run"]),
+        "status" | "reflect" | "work" | "collect" => (&["instance"], &[]),
+        "mcp" | "call" => (&["config"], &[]),
+        "hook" => (&["config", "provider"], &[]),
+        "infer-codex" => (&["executable", "reasoning-effort", "timeout", "model"], &[]),
+        _ => return Err(usage(format!("invalid choice: '{name}'"))),
+    };
+    if arguments
+        .options
+        .keys()
+        .any(|key| !options.contains(&key.as_str()))
+        || arguments
+            .flags
+            .iter()
+            .any(|flag| !flags.contains(&flag.as_str()))
+        || arguments.positional.len() != usize::from(name == "call")
+    {
+        return Err(usage(
+            "Unknown option or unexpected positional argument".into(),
+        ));
+    }
     Ok(Some(match name {
         "version" => json!({"version": crate::VERSION}),
         "init" => {
@@ -340,15 +378,9 @@ fn command(name: &str, arguments: &Arguments) -> std::result::Result<Option<Valu
             serve(application, bind, port)?;
             return Ok(None);
         }
-        "upgrade-storage" => {
+        "migrate-instance" => {
             let root = instance(arguments).map_err(usage)?;
-            let expected = arguments.number("expected-sequence", -1).map_err(usage)?;
-            if arguments.get("expected-sequence").is_none() {
-                return Err(usage(
-                    "the following arguments are required: --expected-sequence".into(),
-                ));
-            }
-            Store::open(&root)?.upgrade_storage(&json!(expected))?
+            migrate_instance(&root, arguments.flag("--dry-run"))?
         }
         "import-native" => {
             let root = instance(arguments).map_err(usage)?;
@@ -423,14 +455,6 @@ fn command(name: &str, arguments: &Arguments) -> std::result::Result<Option<Valu
         }
         "mcp" => {
             let config = configuration(Path::new(arguments.require("config").map_err(usage)?))?;
-            // Old direct/legacy launch descriptors are aliases, not distinct
-            // tool surfaces. The execution and A/B modes are retired.
-            if arguments
-                .get("surface")
-                .is_some_and(|value| !matches!(value, "legacy" | "direct"))
-            {
-                return Err(usage("MCP surface selection is retired".into()));
-            }
             mcp(&config)?;
             return Ok(None);
         }
@@ -501,33 +525,9 @@ pub fn run(values: &[String]) -> i32 {
         eprintln!("{USAGE}");
         return 2;
     };
-    if name == "sdk" {
-        // Historical/offline maintenance: the generated TypeScript SDK (`--part all|read|write`).
-        let arguments = match Arguments::parse(&values[1..]) {
-            Ok(arguments) => arguments,
-            Err(message) => {
-                eprintln!("zion sdk: {message}");
-                return 2;
-            }
-        };
-        let part = arguments.get("part").unwrap_or("all");
-        if !matches!(part, "all" | "read" | "write") {
-            eprintln!("zion sdk: --part must be all, read or write");
-            return 2;
-        }
-        let api_version = arguments
-            .get("api-version")
-            .unwrap_or(crate::schema::API_VERSION);
-        return match crate::schema::typescript_for_version(part, api_version) {
-            Ok(types) => {
-                print!("{types}");
-                0
-            }
-            Err(error) => {
-                eprintln!("zion sdk: {}", error.message);
-                2
-            }
-        };
+    if matches!(name.as_str(), "surface" | "oracle") && values.len() != 1 {
+        eprintln!("zion: unexpected maintenance command option");
+        return 2;
     }
     if name == "surface" {
         // Maintenance: resident MCP bytes (tool schemas and instructions).
@@ -544,12 +544,10 @@ pub fn run(values: &[String]) -> i32 {
         println!(
             "{}",
             canonical_string(&serde_json::json!({
-                // Historical machine-readable schema identifier, not branding.
-                "schema": "matrix.tool-surface/v1",
+                "schema": "zion.tool-surface/v1",
                 "tools": names,
                 "residentBytes": wire.len(),
                 "descriptionBytes": description_bytes,
-                "sdkBytes": 0,
                 "tokenCount": null,
                 "limits": "Bytes, not provider tokens or cache/billing measurements.",
             }))
@@ -603,7 +601,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn initialize_uses_zion_by_default_and_excludes_both_private_paths() {
+    fn initialize_uses_only_zion_private_state() {
         struct TempRoot(PathBuf);
         impl Drop for TempRoot {
             fn drop(&mut self) {
@@ -611,14 +609,11 @@ mod tests {
             }
         }
 
-        for (private_name, unused_name) in [(".zion", ".matrix"), (".matrix", ".zion")] {
+        {
+            let private_name = ".zion";
+            let unused_name = ".matrix";
             let root =
                 TempRoot(std::env::temp_dir().join(format!("zion-init-{}", fs::random_hex(8))));
-            // If the legacy private directory was provisioned beforehand,
-            // initialization must not introduce a second lock domain.
-            if private_name == ".matrix" {
-                fs::private_directory(&root.0.join(private_name)).unwrap();
-            }
             let result = initialize(
                 &root.0,
                 "alice",
@@ -637,7 +632,7 @@ mod tests {
             assert!(!store.root.join(unused_name).exists());
             assert_eq!(
                 std::fs::read(store.root.join(".gitignore")).unwrap(),
-                b".zion/\n.matrix/\n*.tmp\n"
+                b".zion/\n*.tmp\n"
             );
             assert!(store.private.join("writer.lock").is_file());
             let config = load(&store.private.join("codex.json")).unwrap();

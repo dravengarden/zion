@@ -149,7 +149,7 @@ fit. Return text, actual UTF-8 byte count, sequence, policy and citations
 for rendered memories. A citation identifies a revision; it is not a
 permission or substitute for checking the current record.
 
-- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::typed_memory_ids_update_read_reload_and_forget`
 - Verified-by: `check:blackbox`
 
 ### req-w8v2t5: Suppress repeated bodies, not current eligibility
@@ -196,7 +196,7 @@ use fresh query/list after stale tokens, as in the
 [paging contract](http-api.md). MCP inline-result/overflow budgets
 are a separate layer.
 
-- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::typed_memory_ids_update_read_reload_and_forget`
 - Verified-by: `test:crates/zion/src/service/transport/tests.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
 - Verified-by: `check:blackbox`
 

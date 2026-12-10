@@ -1,6 +1,6 @@
 [package]
 name = "zion-memory"
-version = "0.4.16"
+version = "0.5.0"
 edition = "2024"
 publish = false
 license = "MIT"
@@ -41,3 +41,14 @@ warnings = "deny"
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }
+
+[dev-dependencies]
+flate2 = "1"
+tar = "0.4"
+
+# Synthetic black-box driver: development only, not included in the release package.
+[[bin]]
+name = "zion-fixture-driver"
+path = "tests/support/driver.rs"
+test = false
+bench = false

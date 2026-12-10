@@ -19,29 +19,20 @@ zion serve --instance "$HOME/zion-example" --bind 127.0.0.1 --port 7331
 
 Initialization refuses to overwrite an existing instance. It generates
 separate Codex, Claude and operator credentials in mode 0600 files under
-`.zion/` (excluding both `.zion/` and `.matrix/` from instance Git).
+`.zion/` (excluded from instance Git).
 The default runtime identity is `local`; the initial binding machine
 defaults to that runtime. Choose stable identities through `--runtime`
 and `--machine`, rather than deriving them from a worktree path.
 Existing enrollments keep their configured runtime and machine.
 
-Legacy instances initialized under `.matrix/` continue to use it without
-automatic migration. Zion refuses to open an instance when both private
-directories exist, and refuses further lock acquisition or checkpointing
-if that directory changes while a process is running.
-Native provider credentials remain with their owner.
-The listener and clients support loopback HTTP only; use an explicitly
-secured transport in front of the listener if remote access is needed.
-Scope grants live in private `access.json`.
+Older instances must be migrated offline before opening with the current
+release; see [migration](#migrate-an-instance).
 
 Set each trusted client binding to its logical project, execution machine
-and native session. Client adapters may use `ZION_SESSION_BINDING` (legacy
-`MATRIX_SESSION_BINDING` is the fallback when the new variable is unset).
-Differing values warn without printing contents; the new value wins. On HTTP
-MCP and scoped API requests pass the appropriate binding as documented in
-[the HTTP and transport spec](../specs/domains/http-api.md).
-`X-Matrix-Binding` is an alias for `X-Zion-Binding`; conflicting headers are
-rejected.
+and native session. Client adapters may use `ZION_SESSION_BINDING`.
+An empty or unset override retains the configured binding. HTTP MCP uses
+only `X-Zion-Binding`; conflicting duplicate headers are rejected. Scoped
+HTTP API calls use the body binding. See [the HTTP and transport spec](../specs/domains/http-api.md).
 
 Only granted projects can be selected. Codex, Claude, Grok, Antigravity,
 DeepSeek Harness and the Claude/Codex DeepSeek variants can be separately
@@ -65,7 +56,7 @@ the native hook event on stdin. Start/resume/compact SessionStart and
 UserPromptSubmit return bounded context; Stop/PreCompact/SessionEnd capture
 public transcript events. Explicitly enroll the permitted transcript roots.
 Unknown records, reasoning, nontext content and messages carrying the
-Zion/Matrix recall-context headers are excluded. Remote adapters must
+Zion recall-context header are excluded. Remote adapters must
 independently verify execution placement.
 
 ### Extraction and retention
@@ -140,7 +131,7 @@ Operators can merge compatible records with the `merge` call: `into`
 identifies the surviving ID and expected revision, `merged` lists one to
 seven records of the same scope, and title, body and sources replace the
 survivor's content. Sources may repeat excerpts already verified into those
-records. One schema-2 journal batch revises the survivor and retires the
+records. One schema-3 journal batch revises the survivor and retires the
 others as forgotten with `merged_into`. Unlike explicit forget, their
 source events remain citable.
 
@@ -181,15 +172,66 @@ configuration, preserve host-key verification and do not copy credentials
 from another runtime.
 
 Restore by cloning the private instance repository, provisioning client
-credentials through its owning deployment and starting a compatible
+credentials through its owning deployment and starting the matching
 release. The journal regenerates current files and indexes. Raw observations
 and pending jobs are deliberately not in Git and require separate private
-retention if needed. Keep a compatible old binary and take a checkpoint
-before migrations.
+retention if needed. Keep the previous binary and matching data backup before migrations.
 
 Forget is logical: it excludes recall and revokes supporting events so old
 jobs cannot recreate the entry under another topic. Git history remains.
 Physical erasure requires a separately authorized history and backup purge.
+
+## Migrate an instance
+
+Stop all instance servers, workers and client writers. Using the old release,
+take a local checkpoint, verify restore, and make a separate private backup
+(including its private directory, observations, queues, grants and reports).
+The instance must be a committed Git repository with a clean index and
+worktree; ignored private state is not tracked. Use the new release only to
+migrate it, not to start services yet.
+
+```sh
+zion migrate-instance --instance "$HOME/zion-example" --dry-run
+zion migrate-instance --instance "$HOME/zion-example"
+```
+
+The preview reports source checkpoint, planned directory rename, journal
+entries, converted memory/request IDs, changed-file count and before/after
+memory counts, revision totals and states. It neither creates lock files
+nor changes bytes or Git. Migration refuses dirty Git, competing instance
+locks, dual directories, inconsistent journal/projection data, and unsupported
+binary private state with old references.
+
+The real command moves the former private directory to `.zion/`, rewrites
+known references and client state paths, upgrades journal schemas 1/2 to
+schema 3 and repairs projections from the journal. Memory IDs use the normal
+allocator with issued IDs reserved first. The private
+`.zion/migrations/legacy-id-map.json` contains `memory_ids` and
+`request_ids` maps and the pre-migration checkpoint. Full operation keys
+and fingerprints are unchanged; archived receipts retain their identities.
+An external evaluation archive is not part of the instance being migrated;
+preserve it as historical data. Rebuild process-local indexes and discard
+old client snapshots/overflow handles by restarting the clients.
+
+Check that before/after counts, scope, revisions and state agree, the
+checkpoint is local with `pushed: false`, private state is ignored, and
+`zion status` works. The command validates the replay and projections before
+committing. Repeating the command on the migrated clean instance reports
+`current` without another migration commit.
+
+The migration stages replacements in a private sibling temporary directory
+and retains original files until the local checkpoint succeeds. If an
+installation or Git step fails, it restores the original files; if recovery
+is interrupted, stop all processes and preserve that directory (its plan
+names original files) and your backups. Restore the original private
+backup with the pre-migration Git checkpoint and prior binary for rollback.
+Never run the old binary against migrated data.
+
+Update deployment and client paths, binding headers, environment names,
+discovery and stale citation references to the current contract (see
+[compatibility](compatibility.md)). Then start the new generation and run
+client acceptance. The migration never publishes, deploys or changes a
+release pin.
 
 ## Native import and releases
 
@@ -211,11 +253,8 @@ The example systemd units in `deploy/` are templates:
 
 - `zion-server.service` and `zion-worker.service` are user units loading
   `%h/.config/zion/service.env` and (worker only) `extractor.env`.
-- The historical `zion-codeact-server@.service` is a system-unit template
-  instantiated for a service user's UID; it serves the current scoped API.
-  It reads `/etc/zion/<uid>.env`. The old template name remains compatible.
-- The corresponding legacy Matrix environment-file locations are optional
-  fallbacks. The units retain `MATRIX_COMMAND` and `MATRIX_INSTANCE`.
+- `zion-server@.service` is a system-unit template instantiated for a
+  service user's UID. It reads `/etc/zion/<uid>.env`.
 
 Set absolute paths appropriate for the dedicated service user, for example:
 
@@ -232,8 +271,9 @@ resource limits and test the actual sandbox before enabling the units.
 
 Before changing an instance, run the synthetic quality evaluation with
 its exact driver through the driver's normal authentication, take a
-checkpoint, verify a restore, start the new generation and test native
-acceptance. Keep the previous compatible product generation for rollback;
+checkpoint, verify a restore, migrate if required, start the new generation
+and test native
+acceptance. Keep the prior product generation and its matching backup;
 update the instance release pin only after these gates. Restore requires
 separately provisioning client grants. See
 [storage compatibility](../specs/domains/storage.md#checkpoints-and-migrations)

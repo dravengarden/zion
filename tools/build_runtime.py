@@ -75,9 +75,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--cache", type=Path, required=True)
     parser.add_argument("--binary-cache", type=Path)
-    parser.add_argument(
-        "--zion", "--matrix", type=Path, help="release binary (default: this checkout's build)"
-    )
+    parser.add_argument("--zion", type=Path, help="release binary (default: this checkout's build)")
     args = parser.parse_args()
     root = args.output.resolve()
     root.mkdir(parents=True, exist_ok=False)

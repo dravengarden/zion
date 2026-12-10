@@ -1,0 +1,2110 @@
+[
+  {
+    "name": "healthz",
+    "method": "GET",
+    "path": "/healthz",
+    "provider": "claude"
+  },
+  {
+    "name": "get-mcp",
+    "method": "GET",
+    "path": "/mcp",
+    "provider": "claude"
+  },
+  {
+    "name": "unknown-get",
+    "method": "GET",
+    "path": "/nothing",
+    "provider": "claude"
+  },
+  {
+    "name": "no-auth",
+    "method": "POST",
+    "path": "/v1/status",
+    "provider": "claude",
+    "body": {
+      "payload": {}
+    },
+    "headers": {
+      "Authorization": ""
+    }
+  },
+  {
+    "name": "bad-token",
+    "method": "POST",
+    "path": "/v1/status",
+    "provider": "claude",
+    "body": {
+      "payload": {}
+    },
+    "headers": {
+      "Authorization": "Bearer xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+  },
+  {
+    "name": "bad-type",
+    "method": "POST",
+    "path": "/v1/status",
+    "provider": "claude",
+    "raw": "{}",
+    "headers": {
+      "Content-Type": "text/plain"
+    }
+  },
+  {
+    "name": "bad-json",
+    "method": "POST",
+    "path": "/v1/status",
+    "provider": "claude",
+    "raw": "{nope"
+  },
+  {
+    "name": "bad-path",
+    "method": "POST",
+    "path": "/v2/status",
+    "provider": "claude",
+    "body": {
+      "payload": {}
+    }
+  },
+  {
+    "name": "query-path",
+    "method": "POST",
+    "path": "/v1/status?x=1",
+    "provider": "claude",
+    "body": {
+      "payload": {}
+    }
+  },
+  {
+    "name": "foreign-origin",
+    "method": "POST",
+    "path": "/v1/status",
+    "provider": "claude",
+    "body": {
+      "payload": {}
+    },
+    "headers": {
+      "Origin": "https://evil.example"
+    }
+  },
+  {
+    "name": "status-client",
+    "method": "POST",
+    "path": "/v1/status",
+    "provider": "claude",
+    "body": {
+      "payload": {}
+    }
+  },
+  {
+    "name": "unknown-action",
+    "method": "POST",
+    "path": "/v1/nothing",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {}
+    }
+  },
+  {
+    "name": "payload-not-object",
+    "method": "POST",
+    "path": "/v1/get",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": []
+    }
+  },
+  {
+    "name": "forbidden-project",
+    "method": "POST",
+    "path": "/v1/get",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "secret",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {}
+    }
+  },
+  {
+    "name": "checkpoint-non-admin",
+    "method": "POST",
+    "path": "/v1/checkpoint",
+    "provider": "claude",
+    "body": {
+      "payload": {}
+    }
+  },
+  {
+    "name": "observe",
+    "method": "POST",
+    "path": "/v1/observe",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "turn": "turn-1",
+        "events": [
+          {
+            "id": "u1",
+            "role": "user",
+            "text": "Remember: the Builder build cache lives on ZFS at /var/cache/example.\nSecond line"
+          },
+          {
+            "id": "a1",
+            "role": "assistant",
+            "text": "Understood, ZFS holds the build cache."
+          },
+          {
+            "id": "t1",
+            "role": "tool",
+            "text": "{\"stdout\": \"Version v1.2.3 installed\\ncache  hit   ratio 0.97\", \"code\": 0}"
+          },
+          {
+            "id": "u2",
+            "role": "user",
+            "text": "Also, I prefer replies in Chinese. api_key=not-a-real-secret-123"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "observe-repeat",
+    "method": "POST",
+    "path": "/v1/observe",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "turn": "turn-1",
+        "events": [
+          {
+            "id": "u1",
+            "role": "user",
+            "text": "Remember: the Builder build cache lives on ZFS at /var/cache/example.\nSecond line"
+          },
+          {
+            "id": "a1",
+            "role": "assistant",
+            "text": "Understood, ZFS holds the build cache."
+          },
+          {
+            "id": "t1",
+            "role": "tool",
+            "text": "{\"stdout\": \"Version v1.2.3 installed\\ncache  hit   ratio 0.97\", \"code\": 0}"
+          },
+          {
+            "id": "u2",
+            "role": "user",
+            "text": "Also, I prefer replies in Chinese. api_key=not-a-real-secret-123"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "observe-conflict",
+    "method": "POST",
+    "path": "/v1/observe",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "turn": "turn-1",
+        "events": [
+          {
+            "id": "u1",
+            "role": "user",
+            "text": "Remember: the Builder build cache lives on ZFS at /var/cache/example.\nSecond line"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "observe-bad-role",
+    "method": "POST",
+    "path": "/v1/observe",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "turn": "turn-2",
+        "events": [
+          {
+            "id": "x",
+            "role": "system",
+            "text": "hi"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "observe-duplicate",
+    "method": "POST",
+    "path": "/v1/observe",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "turn": "turn-3",
+        "events": [
+          {
+            "id": "u1",
+            "role": "user",
+            "text": "Remember: the Builder build cache lives on ZFS at /var/cache/example.\nSecond line"
+          },
+          {
+            "id": "u1",
+            "role": "user",
+            "text": "Remember: the Builder build cache lives on ZFS at /var/cache/example.\nSecond line"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "observe-no-learn",
+    "method": "POST",
+    "path": "/v1/observe",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "turn": "turn-4",
+        "events": [
+          {
+            "id": "u9",
+            "role": "user",
+            "text": "Just chatting about nothing in particular here."
+          }
+        ],
+        "learn": false
+      }
+    }
+  },
+  {
+    "name": "observe-other",
+    "method": "POST",
+    "path": "/v1/observe",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example-acceptance",
+        "machine": "host-b",
+        "session": "s-2"
+      },
+      "payload": {
+        "turn": "turn-5",
+        "events": [
+          {
+            "id": "u1",
+            "role": "user",
+            "text": "Remember: the Builder build cache lives on ZFS at /var/cache/example.\nSecond line"
+          },
+          {
+            "id": "a1",
+            "role": "assistant",
+            "text": "Understood, ZFS holds the build cache."
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "put",
+    "method": "POST",
+    "path": "/v1/put",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "operation": "op-1",
+        "scope": "project",
+        "topic": "builder.cache.zfs",
+        "kind": "fact",
+        "title": "Builder build cache on ZFS",
+        "body": "The Builder build cache lives on ZFS at /var/cache/example.",
+        "expected_revision": 0,
+        "sources": [
+          {
+            "event": "<ref:observe:/observation>:u1",
+            "quote": "the Builder build cache lives on ZFS"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "put-repeat",
+    "method": "POST",
+    "path": "/v1/put",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "operation": "op-1",
+        "scope": "project",
+        "topic": "builder.cache.zfs",
+        "kind": "fact",
+        "title": "Builder build cache on ZFS",
+        "body": "The Builder build cache lives on ZFS at /var/cache/example.",
+        "expected_revision": 0,
+        "sources": [
+          {
+            "event": "<ref:observe:/observation>:u1",
+            "quote": "the Builder build cache lives on ZFS"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "put-operation-conflict",
+    "method": "POST",
+    "path": "/v1/put",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "operation": "op-1",
+        "scope": "project",
+        "topic": "builder.cache.zfs",
+        "kind": "fact",
+        "title": "Builder build cache on ZFS",
+        "body": "Different body",
+        "expected_revision": 0,
+        "sources": [
+          {
+            "event": "<ref:observe:/observation>:u1",
+            "quote": "the Builder build cache lives on ZFS"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "put-stale-revision",
+    "method": "POST",
+    "path": "/v1/put",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "operation": "op-2",
+        "scope": "project",
+        "topic": "builder.cache.zfs",
+        "kind": "fact",
+        "title": "Builder build cache on ZFS",
+        "body": "The Builder build cache lives on ZFS at /var/cache/example.",
+        "expected_revision": 0,
+        "sources": [
+          {
+            "event": "<ref:observe:/observation>:u1",
+            "quote": "the Builder build cache lives on ZFS"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "put-normalized",
+    "method": "POST",
+    "path": "/v1/put",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "operation": "op-3",
+        "scope": "project",
+        "topic": "builder.cache.ratio",
+        "kind": "fact",
+        "title": "Cache ratio",
+        "body": "Cache hit ratio is 0.97.",
+        "expected_revision": 0,
+        "sources": [
+          {
+            "event": "<ref:observe:/observation>:t1",
+            "quote": "cache hit ratio 0.97"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "put-json-escape",
+    "method": "POST",
+    "path": "/v1/put",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "operation": "op-4",
+        "scope": "project",
+        "topic": "builder.version",
+        "kind": "fact",
+        "title": "Version",
+        "body": "v1.2.3 is installed.",
+        "expected_revision": 0,
+        "sources": [
+          {
+            "event": "<ref:observe:/observation>:t1",
+            "quote": "Version v1.2.3 installed\\ncache"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "put-preference-assistant",
+    "method": "POST",
+    "path": "/v1/put",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "operation": "op-5",
+        "scope": "project",
+        "topic": "reply.language",
+        "kind": "preference",
+        "title": "Chinese",
+        "body": "Reply in Chinese.",
+        "expected_revision": 0,
+        "sources": [
+          {
+            "event": "<ref:observe:/observation>:a1",
+            "quote": "ZFS holds the build cache"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "put-preference",
+    "method": "POST",
+    "path": "/v1/put",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "operation": "op-6",
+        "scope": "user",
+        "topic": "reply.language",
+        "kind": "preference",
+        "title": "Chinese",
+        "body": "Reply in Chinese.",
+        "expected_revision": 0,
+        "sources": [
+          {
+            "event": "<ref:observe:/observation>:u2",
+            "quote": "I prefer replies in Chinese."
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "put-secret-quote",
+    "method": "POST",
+    "path": "/v1/put",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "operation": "op-7",
+        "scope": "project",
+        "topic": "secret.thing",
+        "kind": "fact",
+        "title": "Secret",
+        "body": "A secret.",
+        "expected_revision": 0,
+        "sources": [
+          {
+            "event": "<ref:observe:/observation>:u2",
+            "quote": "api_key=not-a-real-secret-123"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "put-missing-quote",
+    "method": "POST",
+    "path": "/v1/put",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "operation": "op-8",
+        "scope": "project",
+        "topic": "missing",
+        "kind": "fact",
+        "title": "Missing",
+        "body": "Missing.",
+        "expected_revision": 0,
+        "sources": [
+          {
+            "event": "<ref:observe:/observation>:u1",
+            "quote": "this was never said by anyone at all"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "put-candidate-assistant",
+    "method": "POST",
+    "path": "/v1/put",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "operation": "op-9",
+        "scope": "project",
+        "topic": "assistant.claim",
+        "kind": "fact",
+        "title": "Claim",
+        "body": "An assistant claim.",
+        "expected_revision": 0,
+        "sources": [
+          {
+            "event": "<ref:observe:/observation>:a1",
+            "quote": "ZFS holds the build cache"
+          }
+        ],
+        "state": "candidate"
+      }
+    }
+  },
+  {
+    "name": "put-bad-kind",
+    "method": "POST",
+    "path": "/v1/put",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "operation": "op-10",
+        "scope": "project",
+        "topic": "builder.cache.zfs",
+        "kind": "rumor",
+        "title": "Builder build cache on ZFS",
+        "body": "The Builder build cache lives on ZFS at /var/cache/example.",
+        "expected_revision": 0,
+        "sources": [
+          {
+            "event": "<ref:observe:/observation>:u1",
+            "quote": "the Builder build cache lives on ZFS"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "put-expired",
+    "method": "POST",
+    "path": "/v1/put",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "operation": "op-11",
+        "scope": "project",
+        "topic": "expired",
+        "kind": "fact",
+        "title": "Builder build cache on ZFS",
+        "body": "The Builder build cache lives on ZFS at /var/cache/example.",
+        "expected_revision": 0,
+        "sources": [
+          {
+            "event": "<ref:observe:/observation>:u1",
+            "quote": "the Builder build cache lives on ZFS"
+          }
+        ],
+        "expires_at": "2001-01-01T00:00:00+00:00"
+      }
+    }
+  },
+  {
+    "name": "put-operator-source",
+    "method": "POST",
+    "path": "/v1/put",
+    "provider": "operator",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "operation": "op-12",
+        "scope": "project",
+        "topic": "operator.note",
+        "kind": "fact",
+        "title": "Note",
+        "body": "Operator note.",
+        "expected_revision": 0,
+        "sources": [
+          {
+            "event": "operator",
+            "quote": "Operator says so."
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "put-other-scope-evidence",
+    "method": "POST",
+    "path": "/v1/put",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example-acceptance",
+        "machine": "host-b",
+        "session": "s-2"
+      },
+      "payload": {
+        "operation": "op-13",
+        "scope": "project",
+        "topic": "scoped",
+        "kind": "fact",
+        "title": "Builder build cache on ZFS",
+        "body": "The Builder build cache lives on ZFS at /var/cache/example.",
+        "expected_revision": 0,
+        "sources": [
+          {
+            "event": "<ref:observe:/observation>:u1",
+            "quote": "the Builder build cache lives on ZFS"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "put-revision",
+    "method": "POST",
+    "path": "/v1/put",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "operation": "op-14",
+        "scope": "project",
+        "topic": "builder.cache.zfs",
+        "kind": "fact",
+        "title": "Builder build cache on ZFS",
+        "body": "The Builder build cache lives on ZFS at /var/cache/example (confirmed).",
+        "expected_revision": 1,
+        "sources": [
+          {
+            "event": "<ref:observe:/observation>:u1",
+            "quote": "Second line"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "get",
+    "method": "POST",
+    "path": "/v1/get",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "id": "<ref:put:/id>"
+      }
+    }
+  },
+  {
+    "name": "get-missing",
+    "method": "POST",
+    "path": "/v1/get",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "id": "mem-00000000"
+      }
+    }
+  },
+  {
+    "name": "get-other-scope",
+    "method": "POST",
+    "path": "/v1/get",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example-acceptance",
+        "machine": "host-b",
+        "session": "s-2"
+      },
+      "payload": {
+        "id": "<ref:put:/id>"
+      }
+    }
+  },
+  {
+    "name": "search-0",
+    "method": "POST",
+    "path": "/v1/search",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "query": "ZFS build cache",
+        "limit": 5
+      }
+    }
+  },
+  {
+    "name": "search-1",
+    "method": "POST",
+    "path": "/v1/search",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "query": "Builder",
+        "limit": 5
+      }
+    }
+  },
+  {
+    "name": "search-2",
+    "method": "POST",
+    "path": "/v1/search",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "query": "v1.2.3",
+        "limit": 5
+      }
+    }
+  },
+  {
+    "name": "search-3",
+    "method": "POST",
+    "path": "/v1/search",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "query": "cache ratio",
+        "limit": 5
+      }
+    }
+  },
+  {
+    "name": "search-4",
+    "method": "POST",
+    "path": "/v1/search",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "query": "ENOENT",
+        "limit": 5
+      }
+    }
+  },
+  {
+    "name": "search-5",
+    "method": "POST",
+    "path": "/v1/search",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "query": "zfs cahce",
+        "limit": 5
+      }
+    }
+  },
+  {
+    "name": "search-6",
+    "method": "POST",
+    "path": "/v1/search",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "query": "缓存",
+        "limit": 5
+      }
+    }
+  },
+  {
+    "name": "search-bad-limit",
+    "method": "POST",
+    "path": "/v1/search",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "query": "Builder",
+        "limit": 99
+      }
+    }
+  },
+  {
+    "name": "search-empty",
+    "method": "POST",
+    "path": "/v1/search",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "query": "   "
+      }
+    }
+  },
+  {
+    "name": "search-legacy-code",
+    "method": "POST",
+    "path": "/v1/search",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "code": "return 1"
+      }
+    }
+  },
+  {
+    "name": "context-1",
+    "method": "POST",
+    "path": "/v1/context",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "query": "Where is the Builder build cache?",
+        "budget": 2000
+      }
+    }
+  },
+  {
+    "name": "context-repeat",
+    "method": "POST",
+    "path": "/v1/context",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "query": "Where is the Builder build cache?",
+        "budget": 2000
+      }
+    }
+  },
+  {
+    "name": "context-reset",
+    "method": "POST",
+    "path": "/v1/context",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "query": "Where is the Builder build cache?",
+        "budget": 2000,
+        "reset": true
+      }
+    }
+  },
+  {
+    "name": "context-browse",
+    "method": "POST",
+    "path": "/v1/context",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "query": "",
+        "budget": 600
+      }
+    }
+  },
+  {
+    "name": "context-bad-budget",
+    "method": "POST",
+    "path": "/v1/context",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "query": "x",
+        "budget": 10
+      }
+    }
+  },
+  {
+    "name": "query",
+    "method": "POST",
+    "path": "/v1/query",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "query": "Builder cache",
+        "limit": 3,
+        "maxBytes": 2048
+      }
+    }
+  },
+  {
+    "name": "query-filters",
+    "method": "POST",
+    "path": "/v1/query",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "query": "cache",
+        "filters": {
+          "kinds": [
+            "fact"
+          ],
+          "scopes": [
+            "project"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "query-bad-filter",
+    "method": "POST",
+    "path": "/v1/query",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "query": "cache",
+        "filters": {
+          "colors": [
+            "red"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "query-exact",
+    "method": "POST",
+    "path": "/v1/query",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "query": "build cache",
+        "mode": "exact"
+      }
+    }
+  },
+  {
+    "name": "query-deep",
+    "method": "POST",
+    "path": "/v1/query",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "query": "build cache",
+        "mode": "deep"
+      }
+    }
+  },
+  {
+    "name": "read",
+    "method": "POST",
+    "path": "/v1/read",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "refs": [
+          {
+            "id": "<ref:put:/id>",
+            "revision": 2
+          },
+          {
+            "id": "<ref:put:/id>",
+            "revision": 1
+          },
+          {
+            "id": "mem-zzzzzzzz",
+            "revision": 1
+          }
+        ],
+        "view": "evidence"
+      }
+    }
+  },
+  {
+    "name": "read-small-budget",
+    "method": "POST",
+    "path": "/v1/read",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "refs": [
+          {
+            "id": "<ref:put:/id>",
+            "revision": 2
+          }
+        ],
+        "maxBytes": 512
+      }
+    }
+  },
+  {
+    "name": "read-bad-snapshot",
+    "method": "POST",
+    "path": "/v1/read",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "refs": [
+          {
+            "id": "<ref:put:/id>",
+            "revision": 2
+          }
+        ],
+        "snapshot": "abc.def"
+      }
+    }
+  },
+  {
+    "name": "list",
+    "method": "POST",
+    "path": "/v1/list",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "limit": 2
+      }
+    }
+  },
+  {
+    "name": "list-budget",
+    "method": "POST",
+    "path": "/v1/list",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "maxBytes": 512
+      }
+    }
+  },
+  {
+    "name": "list-bad-cursor",
+    "method": "POST",
+    "path": "/v1/list",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "cursor": "bad"
+      }
+    }
+  },
+  {
+    "name": "forget-stale",
+    "method": "POST",
+    "path": "/v1/forget",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "operation": "f-1",
+        "id": "<ref:put:/id>",
+        "expected_revision": 1
+      }
+    }
+  },
+  {
+    "name": "search-ratio",
+    "method": "POST",
+    "path": "/v1/search",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "query": "cache ratio",
+        "limit": 1
+      }
+    }
+  },
+  {
+    "name": "search-version",
+    "method": "POST",
+    "path": "/v1/search",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "query": "v1.2.3 installed",
+        "limit": 1
+      }
+    }
+  },
+  {
+    "name": "merge-non-admin",
+    "method": "POST",
+    "path": "/v1/merge",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "operation": "m-1",
+        "into": {
+          "id": "<ref:search-ratio:/results/0/id>",
+          "expected_revision": 1
+        },
+        "merged": [
+          {
+            "id": "<ref:search-version:/results/0/id>",
+            "expected_revision": 1
+          }
+        ],
+        "title": "M",
+        "body": "Merged.",
+        "sources": [
+          {
+            "event": "<ref:observe:/observation>:t1",
+            "quote": "cache  hit   ratio 0.97"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "merge",
+    "method": "POST",
+    "path": "/v1/merge",
+    "provider": "operator",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "operation": "m-2",
+        "into": {
+          "id": "<ref:search-ratio:/results/0/id>",
+          "expected_revision": 1
+        },
+        "merged": [
+          {
+            "id": "<ref:search-version:/results/0/id>",
+            "expected_revision": 1
+          }
+        ],
+        "title": "Cache facts",
+        "body": "Cache hit ratio is 0.97; v1.2.3 is installed.",
+        "sources": [
+          {
+            "event": "<ref:observe:/observation>:t1",
+            "quote": "cache  hit   ratio 0.97"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "forget",
+    "method": "POST",
+    "path": "/v1/forget",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "operation": "f-2",
+        "id": "<ref:put:/id>",
+        "expected_revision": 2
+      }
+    }
+  },
+  {
+    "name": "forget-repeat",
+    "method": "POST",
+    "path": "/v1/forget",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "operation": "f-2",
+        "id": "<ref:put:/id>",
+        "expected_revision": 2
+      }
+    }
+  },
+  {
+    "name": "put-after-forget",
+    "method": "POST",
+    "path": "/v1/put",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "operation": "op-15",
+        "scope": "project",
+        "topic": "builder.cache.zfs",
+        "kind": "fact",
+        "title": "Builder build cache on ZFS",
+        "body": "The Builder build cache lives on ZFS at /var/cache/example.",
+        "expected_revision": 3,
+        "sources": [
+          {
+            "event": "<ref:observe:/observation>:u1",
+            "quote": "the Builder build cache lives on ZFS"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "put-revoked-source",
+    "method": "POST",
+    "path": "/v1/put",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "operation": "op-16",
+        "scope": "project",
+        "topic": "builder.cache.again",
+        "kind": "fact",
+        "title": "Builder build cache on ZFS",
+        "body": "The Builder build cache lives on ZFS at /var/cache/example.",
+        "expected_revision": 0,
+        "sources": [
+          {
+            "event": "<ref:observe:/observation>:u1",
+            "quote": "the Builder build cache lives on ZFS"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "put-restore",
+    "method": "POST",
+    "path": "/v1/put",
+    "provider": "operator",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "operation": "op-17",
+        "scope": "project",
+        "topic": "builder.cache.zfs",
+        "kind": "fact",
+        "title": "Builder build cache on ZFS",
+        "body": "The Builder build cache lives on ZFS at /var/cache/example.",
+        "expected_revision": 3,
+        "sources": [
+          {
+            "event": "<ref:observe:/observation>:u1",
+            "quote": "the Builder build cache lives on ZFS"
+          }
+        ],
+        "restore": true
+      }
+    }
+  },
+  {
+    "name": "receipt-unknown",
+    "method": "POST",
+    "path": "/v1/receipt",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "operation": "nothing"
+      }
+    }
+  },
+  {
+    "name": "receipt-bad",
+    "method": "POST",
+    "path": "/v1/receipt",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "operation": "x",
+        "extra": 1
+      }
+    }
+  },
+  {
+    "name": "read-program-help",
+    "method": "POST",
+    "path": "/v1/read_program",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "help": "read"
+      }
+    }
+  },
+  {
+    "name": "read-program-help-all",
+    "method": "POST",
+    "path": "/v1/read_program",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "help": "all"
+      }
+    }
+  },
+  {
+    "name": "read-program-unconfigured",
+    "method": "POST",
+    "path": "/v1/read_program",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "code": "return 1"
+      }
+    }
+  },
+  {
+    "name": "status-admin",
+    "method": "POST",
+    "path": "/v1/status",
+    "provider": "operator",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {}
+    }
+  },
+  {
+    "name": "report",
+    "method": "POST",
+    "path": "/v1/report",
+    "provider": "operator",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "days": 7
+      }
+    }
+  },
+  {
+    "name": "report-bad",
+    "method": "POST",
+    "path": "/v1/report",
+    "provider": "operator",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "days": 99
+      }
+    }
+  },
+  {
+    "name": "feedback-bad",
+    "method": "POST",
+    "path": "/v1/feedback",
+    "provider": "operator",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "request_id": "x",
+        "verdict": "useful"
+      }
+    }
+  },
+  {
+    "name": "mcp-initialize",
+    "method": "POST",
+    "path": "/mcp",
+    "provider": "claude",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "initialize",
+      "params": {
+        "protocolVersion": "2025-06-18"
+      }
+    },
+    "headers": {
+      "X-Zion-Binding": "{\"project\": \"example\", \"machine\": \"host-a\", \"session\": \"s-1\"}"
+    }
+  },
+  {
+    "name": "mcp-initialize-modern",
+    "method": "POST",
+    "path": "/mcp",
+    "provider": "claude",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "method": "initialize",
+      "params": {
+        "protocolVersion": "2026-07-28"
+      }
+    },
+    "headers": {
+      "X-Zion-Binding": "{\"project\": \"example\", \"machine\": \"host-a\", \"session\": \"s-1\"}"
+    }
+  },
+  {
+    "name": "mcp-discover",
+    "method": "POST",
+    "path": "/mcp",
+    "provider": "claude",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 3,
+      "method": "server/discover",
+      "params": {
+        "_meta": {
+          "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+          "io.modelcontextprotocol/clientCapabilities": {}
+        }
+      }
+    },
+    "headers": {
+      "X-Zion-Binding": "{\"project\": \"example\", \"machine\": \"host-a\", \"session\": \"s-1\"}",
+      "MCP-Protocol-Version": "2026-07-28",
+      "Mcp-Method": "server/discover"
+    }
+  },
+  {
+    "name": "tools-list",
+    "method": "POST",
+    "path": "/mcp",
+    "provider": "claude",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 4,
+      "method": "tools/list"
+    },
+    "headers": {
+      "X-Zion-Binding": "{\"project\": \"example\", \"machine\": \"host-a\", \"session\": \"s-1\"}"
+    }
+  },
+  {
+    "name": "mcp-resources",
+    "method": "POST",
+    "path": "/mcp",
+    "provider": "claude",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 5,
+      "method": "resources/read",
+      "params": {
+        "uri": "matrix://sdk/v1"
+      }
+    },
+    "headers": {
+      "X-Zion-Binding": "{\"project\": \"example\", \"machine\": \"host-a\", \"session\": \"s-1\"}"
+    }
+  },
+  {
+    "name": "mcp-search",
+    "method": "POST",
+    "path": "/mcp",
+    "provider": "claude",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 6,
+      "method": "tools/call",
+      "params": {
+        "name": "memory_search",
+        "arguments": {
+          "query": "cache"
+        }
+      }
+    },
+    "headers": {
+      "X-Zion-Binding": "{\"project\": \"example\", \"machine\": \"host-a\", \"session\": \"s-1\"}"
+    }
+  },
+  {
+    "name": "mcp-search-modern",
+    "method": "POST",
+    "path": "/mcp",
+    "provider": "claude",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 7,
+      "method": "tools/call",
+      "params": {
+        "name": "memory_search",
+        "arguments": {
+          "query": "cache"
+        },
+        "_meta": {
+          "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+          "io.modelcontextprotocol/clientCapabilities": {}
+        }
+      }
+    },
+    "headers": {
+      "X-Zion-Binding": "{\"project\": \"example\", \"machine\": \"host-a\", \"session\": \"s-1\"}",
+      "MCP-Protocol-Version": "2026-07-28",
+      "Mcp-Method": "tools/call",
+      "Mcp-Name": "memory_search"
+    }
+  },
+  {
+    "name": "mcp-bad-name-header",
+    "method": "POST",
+    "path": "/mcp",
+    "provider": "claude",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 8,
+      "method": "tools/call",
+      "params": {
+        "name": "memory_search",
+        "arguments": {
+          "query": "cache"
+        },
+        "_meta": {
+          "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+          "io.modelcontextprotocol/clientCapabilities": {}
+        }
+      }
+    },
+    "headers": {
+      "X-Zion-Binding": "{\"project\": \"example\", \"machine\": \"host-a\", \"session\": \"s-1\"}",
+      "MCP-Protocol-Version": "2026-07-28",
+      "Mcp-Method": "tools/call",
+      "Mcp-Name": "other"
+    }
+  },
+  {
+    "name": "mcp-get",
+    "method": "POST",
+    "path": "/mcp",
+    "provider": "claude",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 9,
+      "method": "tools/call",
+      "params": {
+        "name": "memory_get",
+        "arguments": {
+          "id": "<ref:search-ratio:/results/0/id>"
+        }
+      }
+    },
+    "headers": {
+      "X-Zion-Binding": "{\"project\": \"example\", \"machine\": \"host-a\", \"session\": \"s-1\"}"
+    }
+  },
+  {
+    "name": "mcp-put",
+    "method": "POST",
+    "path": "/mcp",
+    "provider": "claude",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 10,
+      "method": "tools/call",
+      "params": {
+        "name": "memory_put",
+        "arguments": {
+          "topic": "mcp.note",
+          "scope": "project",
+          "kind": "fact",
+          "title": "MCP note",
+          "body": "Written over MCP.",
+          "expected_revision": 0,
+          "sources": [
+            {
+              "event": "<ref:observe:/observation>:u1",
+              "quote": "Second line"
+            }
+          ]
+        }
+      }
+    },
+    "headers": {
+      "X-Zion-Binding": "{\"project\": \"example\", \"machine\": \"host-a\", \"session\": \"s-1\"}"
+    }
+  },
+  {
+    "name": "mcp-bad-arguments",
+    "method": "POST",
+    "path": "/mcp",
+    "provider": "claude",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 11,
+      "method": "tools/call",
+      "params": {
+        "name": "memory_get",
+        "arguments": {
+          "x": 1
+        }
+      }
+    },
+    "headers": {
+      "X-Zion-Binding": "{\"project\": \"example\", \"machine\": \"host-a\", \"session\": \"s-1\"}"
+    }
+  },
+  {
+    "name": "mcp-unknown-tool",
+    "method": "POST",
+    "path": "/mcp",
+    "provider": "claude",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 12,
+      "method": "tools/call",
+      "params": {
+        "name": "nope"
+      }
+    },
+    "headers": {
+      "X-Zion-Binding": "{\"project\": \"example\", \"machine\": \"host-a\", \"session\": \"s-1\"}"
+    }
+  },
+  {
+    "name": "mcp-receipt",
+    "method": "POST",
+    "path": "/mcp",
+    "provider": "claude",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 13,
+      "method": "tools/call",
+      "params": {
+        "name": "memory_receipt",
+        "arguments": {
+          "operation": "x"
+        }
+      }
+    },
+    "headers": {
+      "X-Zion-Binding": "{\"project\": \"example\", \"machine\": \"host-a\", \"session\": \"s-1\"}"
+    }
+  },
+  {
+    "name": "mcp-unsupported",
+    "method": "POST",
+    "path": "/mcp",
+    "provider": "claude",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 14,
+      "method": "prompts/list"
+    },
+    "headers": {
+      "X-Zion-Binding": "{\"project\": \"example\", \"machine\": \"host-a\", \"session\": \"s-1\"}"
+    }
+  },
+  {
+    "name": "mcp-bad-version",
+    "method": "POST",
+    "path": "/mcp",
+    "provider": "claude",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 15,
+      "method": "ping",
+      "params": {
+        "_meta": {
+          "io.modelcontextprotocol/protocolVersion": "1999-01-01"
+        }
+      }
+    },
+    "headers": {
+      "X-Zion-Binding": "{\"project\": \"example\", \"machine\": \"host-a\", \"session\": \"s-1\"}"
+    }
+  },
+  {
+    "name": "mcp-notification",
+    "method": "POST",
+    "path": "/mcp",
+    "provider": "claude",
+    "body": {
+      "jsonrpc": "2.0",
+      "method": "notifications/cancelled",
+      "params": {
+        "requestId": 99
+      }
+    },
+    "headers": {
+      "X-Zion-Binding": "{\"project\": \"example\", \"machine\": \"host-a\", \"session\": \"s-1\"}"
+    }
+  },
+  {
+    "name": "mcp-bad-json",
+    "method": "POST",
+    "path": "/mcp",
+    "provider": "claude",
+    "raw": "{oops",
+    "headers": {
+      "X-Zion-Binding": "{\"project\": \"example\", \"machine\": \"host-a\", \"session\": \"s-1\"}"
+    }
+  },
+  {
+    "name": "mcp-no-id",
+    "method": "POST",
+    "path": "/mcp",
+    "provider": "claude",
+    "body": {
+      "jsonrpc": "2.0",
+      "method": "ping"
+    },
+    "headers": {
+      "X-Zion-Binding": "{\"project\": \"example\", \"machine\": \"host-a\", \"session\": \"s-1\"}"
+    }
+  },
+  {
+    "name": "removed-route",
+    "method": "POST",
+    "path": "/mcp/direct",
+    "provider": "claude",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "tools/list"
+    },
+    "headers": {
+      "X-Zion-Binding": "{\"project\": \"example\", \"machine\": \"host-a\", \"session\": \"s-1\"}"
+    }
+  },
+  {
+    "name": "removed-header",
+    "method": "POST",
+    "path": "/mcp",
+    "provider": "claude",
+    "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "tools/list"
+    },
+    "headers": {
+      "X-Matrix-Binding": "{\"project\": \"example\", \"machine\": \"host-a\", \"session\": \"s-1\"}"
+    }
+  },
+  {
+    "name": "removed-hex-id",
+    "method": "POST",
+    "path": "/v1/get",
+    "provider": "claude",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    }
+  },
+  {
+    "name": "receipt-merge",
+    "method": "POST",
+    "path": "/v1/receipt",
+    "provider": "operator",
+    "body": {
+      "binding": {
+        "project": "example",
+        "machine": "host-a",
+        "session": "s-1"
+      },
+      "payload": {
+        "operation": "m-2"
+      }
+    }
+  }
+]

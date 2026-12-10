@@ -18,10 +18,9 @@ pub mod schema;
 pub mod service;
 pub mod store;
 pub mod text;
-pub mod transaction;
 #[rustfmt::skip]
 #[allow(clippy::all)]
 pub mod unicode_tables;
 
-pub const VERSION: &str = "0.4.16";
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub mod oracle;

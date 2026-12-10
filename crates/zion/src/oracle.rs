@@ -61,10 +61,6 @@ pub fn answer(case: &Value) -> Value {
         "redact" => model::redact(string(args, 0)).into(),
         "canonical" => canonical_string(&args[0]).into(),
         "digest" => json::digest(&args[0]).into(),
-        "json_value" => match crate::schema::json_value(&args[0], 0) {
-            Ok(()) => true.into(),
-            Err(error) => refusal(error),
-        },
         "identity" => model::is_identity(string(args, 0)).into(),
         "strip" => text::strip(string(args, 0)).into(),
         "splitlines" => json!(text::splitlines(string(args, 0))),

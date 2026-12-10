@@ -11,7 +11,7 @@ See [Living Specs](../specs/README.md) for the domain map.
 ## Protocol and discovery
 
 [Protocol and discovery](../specs/domains/mcp-surface.md#protocol-and-discovery)
-and [binding and transport aliases](../specs/domains/http-api.md#binding-and-transport-aliases).
+and [binding and transport aliases](../specs/domains/http-api.md#binding-and-transport).
 
 ## Memory tools
 
@@ -25,5 +25,5 @@ and [binding and transport aliases](../specs/domains/http-api.md#binding-and-tra
 
 ## Operations and compatibility
 
-[Historical API compatibility](../specs/domains/http-api.md#typed-views-and-historical-compatibility),
+[Current and retired interfaces](../specs/domains/http-api.md#typed-views-and-retired-interfaces),
 [instance operations](operations.md) and [fixture provenance](compatibility.md).

@@ -16,9 +16,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", type=Path, required=True)
     parser.add_argument("--runtime", type=Path, help="also verify a packaged SDK (Zion or Matrix)")
-    parser.add_argument(
-        "--zion", "--matrix", type=Path, help="release binary (default: this checkout's build)"
-    )
+    parser.add_argument("--zion", type=Path, help="release binary (default: this checkout's build)")
     args = parser.parse_args()
     zion = args.zion or default_binary()
     sdk = typescript(zion)

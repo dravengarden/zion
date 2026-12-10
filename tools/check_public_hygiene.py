@@ -82,7 +82,7 @@ REVIEWED_FILES = {
     "runtime/dependencies.json",
     ARCHIVE,
     TRANSCRIPT,
-    "fixtures/blackbox/mcp-v2.json",
+    "fixtures/blackbox/scenario.json",
 }
 BASE_DIRS = {
     "base",
@@ -235,19 +235,24 @@ def fixture_tokens(path, data):
     except (UnicodeDecodeError, ValueError):
         return [f"{path}: invalid fixture JSON"]
 
-    def walk(node):
+    def walk(node, schema_properties=False):
         if isinstance(node, dict):
             for key, child in node.items():
                 if key == "token" and child not in FAKE_TOKENS:
                     yield "fixture credential is not a known synthetic token"
-                if key in ("cursor", "snapshot") and child not in (
-                    None,
-                    "",
-                    "<ephemeral>",
-                    "<token>",
+                if (
+                    not schema_properties
+                    and key in ("cursor", "snapshot")
+                    and child
+                    not in (
+                        None,
+                        "",
+                        "<ephemeral>",
+                        "<token>",
+                    )
                 ):
                     yield "fixture contains a signed ephemeral token"
-                yield from walk(child)
+                yield from walk(child, key == "properties" and node.get("type") == "object")
         elif isinstance(node, list):
             for child in node:
                 yield from walk(child)

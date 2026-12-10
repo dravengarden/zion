@@ -26,23 +26,20 @@ impl HeaderMap {
             .map(|(_, value)| value.as_str())
     }
 
-    /// Both names denote the same session binding. Reject conflicting raw
+    /// Reject conflicting raw binding
     /// values, including duplicate headers, instead of choosing a principal
     /// according to header order.
     fn binding_header(&self) -> Result<&str> {
         let mut values = self
             .0
             .iter()
-            .filter(|(key, _)| {
-                key.eq_ignore_ascii_case("X-Zion-Binding")
-                    || key.eq_ignore_ascii_case("X-Matrix-Binding")
-            })
+            .filter(|(key, _)| key.eq_ignore_ascii_case("X-Zion-Binding"))
             .map(|(_, value)| value.as_str());
         let binding = values.next().unwrap_or_default();
         if values.any(|value| value != binding) {
             return Err(Refusal::new(
                 "invalid",
-                "Conflicting X-Zion-Binding or X-Matrix-Binding headers; supply one binding",
+                "Conflicting X-Zion-Binding headers; supply one binding",
             ));
         }
         Ok(binding)
@@ -216,14 +213,14 @@ fn post(
         ));
     }
     let path = request.path.as_str();
-    let is_mcp = matches!(path, "/mcp" | "/mcp/direct");
-    if (!path.starts_with("/v1/") && !is_mcp) || path.contains('?') {
-        return Err(Refusal::with_status("not_found", "Unknown API path", 404));
-    }
+    let is_mcp = path == "/mcp";
     let mut raw = vec![0; length as usize];
     reader
         .read_exact(&mut raw)
         .map_err(|_| Refusal::new("invalid", "Incomplete request"))?;
+    if (!path.starts_with("/v1/") && !is_mcp) || path.contains('?') {
+        return Err(Refusal::with_status("not_found", "Unknown API path", 404));
+    }
     let data: Value = match serde_json::from_slice(&raw) {
         Ok(data) => data,
         Err(_) if is_mcp => {
@@ -260,7 +257,7 @@ fn mcp_request(
     let bound = principal.bind(Some(&binding))?;
     // Include the whole authenticated authorization context, not caller-
     // supplied owner/provider fields or metadata. The ephemeral store is
-    // shared by both HTTP aliases and by the stdio bridge.
+    // shared by HTTP and the stdio bridge.
     let principal_key = digest(&json!([bound, principal.projects, principal.admin]));
     let client = mcp::Session {
         store: &application.store,
@@ -286,7 +283,7 @@ fn mcp_request(
         Ok(validated) => {
             traced = validated.traced;
             match id {
-                // Legacy notifications are acknowledged. Direct writes have
+                // Notifications are acknowledged. Direct writes have
                 // a durable commit point; a cancellation cannot undo it.
                 None => Answer::Accepted,
                 Some(id) => match application.mcp.dispatch(&client, message, &validated) {
@@ -347,9 +344,7 @@ fn connection(application: &Application, stream: TcpStream) {
                 200,
                 &json!({"ready": true, "version": crate::VERSION}),
             ),
-            "/mcp" | "/mcp/direct" => {
-                reply(&mut stream, 405, &json!({"error": "method_not_allowed"}))
-            }
+            "/mcp" => reply(&mut stream, 405, &json!({"error": "method_not_allowed"})),
             _ => reply(&mut stream, 404, &json!({"error": "not_found"})),
         },
         "DELETE" => reply(&mut stream, 405, &json!({"error": "method_not_allowed"})),
@@ -501,10 +496,8 @@ impl Client {
             .map_err(|_| unavailable())?;
         let _ = stream.set_read_timeout(Some(Duration::from_secs(65)));
         let _ = stream.set_write_timeout(Some(Duration::from_secs(10)));
-        // Mirror the primary binding under the legacy name during rollout so
-        // the same client can still talk to a pinned Matrix server.
         let mut head = format!(
-            "POST /mcp HTTP/1.0\r\nHost: {}:{}\r\nAuthorization: Bearer {}\r\nX-Zion-Binding: {binding}\r\nX-Matrix-Binding: {binding}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n",
+            "POST /mcp HTTP/1.0\r\nHost: {}:{}\r\nAuthorization: Bearer {}\r\nX-Zion-Binding: {binding}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n",
             self.endpoint.0,
             self.endpoint.1,
             self.token,

@@ -16,15 +16,10 @@ Provide one typed direct MCP memory catalog, not a separate guest runtime.
 Retire `memory_read`, `memory_execute`, `memory_receipt`, `/mcp/blitz`,
 `/v1/read_program`, `/v1/execute_program` and the historical SDK resource.
 The current server does not load an execution runtime or start a guest
-JavaScript or shell sandbox. The direct/legacy route and launch aliases
-refer to the same catalog, writer and resource state.
-
-Keep historical TypeScript SDK generation, schema-2 journal receipts and
-validated staged transaction support for offline compatibility. The
-historical 0.2.3 storage bridge read schemas 1 and 2 without executing
-guest programs or appending batch operations, providing a rollback floor
-at that time. Its executable is not shipped by the current product.
-Current rollback also requires support for short memory IDs.
+JavaScript or shell sandbox. [ADR-007](adr-007-no-backward-compatibility.md)
+removes the route/launch aliases, historical SDK generation and staged
+transaction implementation. Existing journal receipts are migrated offline,
+not kept as legacy readers. Current atomic merge uses the shared writer.
 
 ## Consequences
 
@@ -37,6 +32,5 @@ Current rollback also requires support for short memory IDs.
   and acceptance suite; archived schemas are not authorization to execute.
 
 See [the current MCP contract](../domains/mcp-surface.md),
-[HTTP and historical API compatibility](../domains/http-api.md),
-[historical experiments](../../docs/compatibility.md#codeact-experiments)
-and [storage compatibility](../domains/storage.md).
+[HTTP and retired interfaces](../domains/http-api.md) and
+[storage migration](../domains/storage.md).

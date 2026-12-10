@@ -27,9 +27,7 @@ def distribution(values):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--zion", "--matrix", type=Path, help="release binary (default: this checkout's build)"
-    )
+    parser.add_argument("--zion", type=Path, help="release binary (default: this checkout's build)")
     parser.add_argument("--corpus", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--owner", required=True, help="owner of the frozen corpus")

@@ -161,9 +161,7 @@ def main():
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument(
-        "--zion", "--matrix", type=Path, required=True, help="release binary of this arm"
-    )
+    parser.add_argument("--zion", type=Path, required=True, help="release binary of this arm")
     parser.add_argument("--instance-json", type=Path, required=True)
     parser.add_argument("--journal", type=Path, required=True)
     parser.add_argument("--observations", type=Path, action="append", required=True)

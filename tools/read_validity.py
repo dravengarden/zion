@@ -18,9 +18,7 @@ import time
 from matrixkit import Instance, default_binary
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument(
-    "--zion", "--matrix", type=Path, help="release binary (default: this checkout's build)"
-)
+parser.add_argument("--zion", type=Path, help="release binary (default: this checkout's build)")
 args = parser.parse_args()
 binary = args.zion or default_binary()
 

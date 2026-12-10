@@ -15,7 +15,6 @@ verify:
     cargo clippy --locked --all-targets -- -D warnings
     cargo test --locked
     cargo build --locked
-    just blackbox
     just consolidation-retry
     just extractor-unavailable
     just condense-check
@@ -27,9 +26,9 @@ public-hygiene:
     python tools/check_public_hygiene.py
     python -m unittest discover -s tools -p 'test_public_hygiene.py'
 
-# These existing mechanism checks use the binary built by verify.
+# Deterministic current-binary replay, with an immutable synthetic golden.
 blackbox:
-    python tools/blackbox.py --golden fixtures/blackbox --zion "$(cargo metadata --format-version 1 --no-deps | python -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')/debug/zion"
+    cargo test --locked --test blackbox -- --nocapture
 
 consolidation-retry:
     python tools/consolidation_retry.py --zion "$(cargo metadata --format-version 1 --no-deps | python -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')/debug/zion"
@@ -47,12 +46,7 @@ read-validity:
     python tools/read_validity.py --zion "$(cargo metadata --format-version 1 --no-deps | python -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')/debug/zion"
 
 eval-archive:
-    # A named matrix symlink (as in the Nix package) and the old --matrix option.
-    binary="$(cargo metadata --format-version 1 --no-deps | python -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')/debug/zion"; \
-        legacy_dir="$(mktemp -d)"; trap 'rm -rf "$legacy_dir"' EXIT; \
-        ln -s "$binary" "$legacy_dir/matrix"; \
-        version="$("$binary" version)"; test "$("$legacy_dir/matrix" version)" = "$version"; \
-        python tools/eval_archive.py --matrix "$legacy_dir/matrix"
+    python tools/eval_archive.py --zion "$(cargo metadata --format-version 1 --no-deps | python -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')/debug/zion"
 
 fmt:
     ruff format tools experiments

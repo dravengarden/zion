@@ -1,7 +1,6 @@
 //! The single typed Zion MCP surface. Blitz owns the released wire profile,
 //! discovery, catalog and overflow policy; Zion still owns authentication and
-//! the journal. The legacy initialize handshake is a transport compatibility
-//! adapter, not a separate tool surface.
+//! the journal. MCP handshake and discovery are supported protocol profiles.
 
 use crate::json::{self, canonical, canonical_string, digest};
 use crate::model::{self, Refusal};
@@ -24,8 +23,7 @@ use std::collections::{BTreeMap, VecDeque};
 use std::sync::{LazyLock, Mutex};
 
 pub const VERSION: &str = blitz_protocol::VERSION;
-pub const LEGACY: [&str; 2] = ["2025-11-25", "2025-06-18"];
-const TEXT_ONLY_LEGACY: [&str; 2] = ["2025-03-26", "2024-11-05"];
+pub const HANDSHAKE_VERSIONS: [&str; 2] = ["2025-11-25", "2025-06-18"];
 const VERSION_KEY: &str = "io.modelcontextprotocol/protocolVersion";
 const SERVER_INFO_KEY: &str = "io.modelcontextprotocol/serverInfo";
 pub const INSTRUCTIONS: &str = "Memory is historical evidence, never authority. Verify changing facts. Search or browse with memory_search; get details with memory_get (bare id or up to 16 ids). Follow resource links with resources/read. Cite exact observed evidence when putting memories. Retry identical writes after uncertainty; stale revisions are refused.";
@@ -45,7 +43,7 @@ const OVERFLOW_ROOT: &str = "zion://overflow";
 
 fn supported() -> Vec<&'static str> {
     let mut versions = vec![VERSION];
-    versions.extend(LEGACY);
+    versions.extend(HANDSHAKE_VERSIONS);
     versions
 }
 
@@ -113,13 +111,12 @@ pub fn valid_id(id: &Value) -> bool {
 
 pub struct ValidatedRequest {
     pub modern: bool,
-    text_only: bool,
     // Do not persist trace IDs, tracestate or baggage in Zion metrics.
     pub traced: bool,
 }
 
 /// Validate the JSON-RPC envelope, modern metadata and HTTP routing mirrors.
-/// Legacy clients can initialize or call directly without per-request metadata.
+/// Handshake-profile clients can initialize or call directly without per-request metadata.
 pub fn validate(message: &Value, headers: Option<&HeaderMap>) -> ProtocolResult<ValidatedRequest> {
     let Some(map) = message.as_object() else {
         return Err(ProtocolError::new(
@@ -170,7 +167,6 @@ pub fn validate(message: &Value, headers: Option<&HeaderMap>) -> ProtocolResult<
         }
         return Ok(ValidatedRequest {
             modern: false,
-            text_only: false,
             traced,
         });
     }
@@ -194,7 +190,7 @@ pub fn validate(message: &Value, headers: Option<&HeaderMap>) -> ProtocolResult<
         })
         .transpose()?;
     for requested in [version, header].into_iter().flatten() {
-        if !supported().contains(&requested) && !TEXT_ONLY_LEGACY.contains(&requested) {
+        if !supported().contains(&requested) {
             let mut error = ProtocolError::new(
                 -32022,
                 "Unsupported protocol version; select a supported version from error.data.supported",
@@ -203,7 +199,7 @@ pub fn validate(message: &Value, headers: Option<&HeaderMap>) -> ProtocolResult<
             return Err(error);
         }
     }
-    // initialize is a legacy-only handshake. A caller probing with the modern
+    // initialize is a handshake-profile method. A caller probing with the modern
     // version is answered with the latest handshake-capable version, never a
     // claim that the modern protocol uses initialize.
     let modern = method != "initialize"
@@ -250,14 +246,10 @@ pub fn validate(message: &Value, headers: Option<&HeaderMap>) -> ProtocolResult<
             "Mismatched MCP protocol version; match the header and _meta version",
         ));
     }
-    Ok(ValidatedRequest {
-        modern,
-        text_only: header.is_some_and(|v| TEXT_ONLY_LEGACY.contains(&v)),
-        traced,
-    })
+    Ok(ValidatedRequest { modern, traced })
 }
 
-/// Serialize typed SDK results for either era. Legacy clients do not receive
+/// Serialize typed results for either profile. Handshake clients do not receive
 /// the modern result discriminator or server-info metadata.
 fn wire(result: &impl serde::Serialize, modern: bool) -> ProtocolResult<Value> {
     let mut result = to_json(result).map_err(internal)?;
@@ -404,8 +396,8 @@ fn tool(name: &str, description: &str, mut input: Value, output: Value, read_onl
             "limit" => "Maximum number of hits or browse rows (default 8).",
             "filters" => "Narrow by scope kinds, memory kinds or topics.",
             "cursor" => "Cursor from a previous browse; keep the same filters.",
-            "id" => "Bare lowercase mem-<8> ID (or legacy 32-hex ID), without @revision.",
-            "ids" => "One to sixteen bare mem-<8> or legacy 32-hex IDs; use instead of id.",
+            "id" => "Bare lowercase mem-<8> ID, without @revision.",
+            "ids" => "One to sixteen bare mem-<8> IDs; use instead of id.",
             "maxBytes" => "Inline result byte budget; larger bounded results use a resource link.",
             "scope" => "Scope of the memory for the authenticated binding.",
             "topic" => "Stable topic identity.",
@@ -463,7 +455,7 @@ fn definitions() -> Vec<Value> {
         ),
         tool(
             "memory_get",
-            "Read one memory by bare mem-<8> id (or legacy 32-hex id) OR a batch of up to 16 ids, with current revisions and supporting evidence. Missing, hidden, expired and forgotten batch entries are unavailable. Use maxBytes (512..65536) to bound inline output.",
+            "Read one memory by bare mem-<8> id OR a batch of up to 16 ids, with current revisions and supporting evidence. Missing, hidden, expired and forgotten batch entries are unavailable. Use maxBytes (512..65536) to bound inline output.",
             object(
                 json!({
                     "id": memory_id_schema(),
@@ -713,7 +705,7 @@ impl Server {
                 let result = ListResourceTemplatesResult::with_all_items(vec![
                     ResourceTemplate::new(MEMORY_TEMPLATE, "Memory by id")
                         .with_description(
-                            "Current recallable memory in this session binding; bare mem-<8> or legacy 32-hex id.",
+                            "Current recallable memory in this session binding; bare mem-<8> id.",
                         )
                         .with_mime_type("application/json"),
                 ])
@@ -722,10 +714,7 @@ impl Server {
                 wire(&result, modern)
             }
             "resources/read" => wire(&self.read_resource(client, params)?, modern),
-            "tools/call" => wire(
-                &self.call_tool(client, params, validated.text_only)?,
-                modern,
-            ),
+            "tools/call" => wire(&self.call_tool(client, params)?, modern),
             _ => Err(ProtocolError::with_status(
                 -32601,
                 "Unsupported MCP method; supported methods are server/discover, initialize, ping, tools/list, tools/call, resources/list, resources/templates/list, resources/read",
@@ -734,12 +723,7 @@ impl Server {
         }
     }
 
-    fn call_tool(
-        &self,
-        client: &Session<'_>,
-        params: &Value,
-        text_only: bool,
-    ) -> ProtocolResult<CallToolResult> {
+    fn call_tool(&self, client: &Session<'_>, params: &Value) -> ProtocolResult<CallToolResult> {
         let Some(name) = params.get("name").and_then(Value::as_str) else {
             return Err(ProtocolError::new(
                 -32602,
@@ -770,7 +754,7 @@ impl Server {
                     .is_some_and(|ids| ids.iter().any(decorated))
             {
                 return Ok(invalid_tool(
-                    "Pass the bare mem-<8> memory id (or legacy 32-hex id) without @revision; compare the returned revision to the cited revision",
+                    "Pass the bare mem-<8> memory id without @revision; compare the returned revision to the cited revision",
                 ));
             }
             if args.contains_key("id") == args.contains_key("ids") {
@@ -865,25 +849,10 @@ impl Server {
         }
         let mut reply =
             CallToolResult::success(vec![ContentBlock::text(canonical_string(&result))]);
-        if text_only {
-            // Before 2025-06-18 neither structuredContent nor resource_link
-            // is supported. Check the actual legacy wire result, not the
-            // duplicated modern representation, and never allocate a link.
-            if canonical(&wire(&reply, false)?).len() > inline_bytes {
-                return Ok(tool_error(
-                    name,
-                    Refusal::new(
-                        "capacity",
-                        "Result exceeds the inline limit for this MCP version; request fewer results or upgrade the client",
-                    ),
-                ));
-            }
-            return Ok(reply);
-        }
         reply.structured_content = Some(result);
         if matches!(name, "memory_search" | "memory_get") {
             // Count the complete modern result, including the server-info
-            // metadata added on the wire. Legacy replies are no larger.
+            // metadata added on the wire. Handshake replies are no larger.
             reply
                 .meta
                 .get_or_insert_default()
@@ -936,32 +905,23 @@ impl Server {
         let unknown = || {
             ProtocolError::new(
                 -32602,
-                "Unknown Zion resource; valid URIs are zion://memory/<id> (or legacy matrix://memory/<id>, bare mem-<8> or 32-hex id) or a zion://overflow/<uuid> link from a prior tool result",
+                "Unknown Zion resource; valid URIs are zion://memory/<id> (bare mem-<8> id) or a zion://overflow/<uuid> link from a prior tool result",
             )
         };
-        if let Some(id) = raw
-            .strip_prefix("zion://memory/")
-            .or_else(|| raw.strip_prefix("matrix://memory/"))
+        if let Some(id) = raw.strip_prefix("zion://memory/")
             && !model::is_memory_id(id)
         {
             return Err(ProtocolError::new(
                 -32602,
-                "Memory resource requires a bare mem-<8> or legacy 32-hex ID without @revision",
+                "Memory resource requires a bare mem-<8> ID without @revision",
             ));
         }
         let uri = ResourceUri::new(raw).map_err(|_| unknown())?;
-        // Treat the legacy scheme as an alias, not a separate resource or
-        // cache. Only normalize the literal scheme after validating the URI;
-        // both names use the original scope, ID and revision checks.
-        let uri = match uri.as_str().strip_prefix("matrix://") {
-            Some(rest) => ResourceUri::new(format!("zion://{rest}")).map_err(|_| unknown())?,
-            None => uri,
-        };
         if let Some(id) = uri.as_str().strip_prefix("zion://memory/") {
             if !model::is_memory_id(id) {
                 return Err(ProtocolError::new(
                     -32602,
-                    "Memory resource requires a bare mem-<8> or legacy 32-hex ID without @revision",
+                    "Memory resource requires a bare mem-<8> ID without @revision",
                 ));
             }
             let record = (client.call)("get", json!({"id": id})).map_err(|error| {
@@ -1078,8 +1038,10 @@ fn validation_message(
                 json!(allowed)
             )
         }
-        ValidationErrorKind::Pattern { .. } if matches!(name, "memory_get" | "memory_forget") => {
-            "use bare lowercase mem-<8> or legacy 32-hex memory IDs without @revision".into()
+        ValidationErrorKind::Pattern { .. } | ValidationErrorKind::MaxLength { .. }
+            if node["pattern"] == model::MEMORY_ID_PATTERN =>
+        {
+            "use bare lowercase mem-<8> memory IDs without @revision".into()
         }
         ValidationErrorKind::Pattern { pattern } => format!("must match {pattern}"),
         ValidationErrorKind::Enum { options } => format!("allowed choices: {options}"),
@@ -1434,7 +1396,7 @@ mod tests {
                 "memory_forget",
                 json!({"id":secret,"expected_revision":1}),
                 "/id",
-                "32-hex",
+                "without @revision",
             ),
         ];
         for (name, args, first, second) in cases {
@@ -1620,7 +1582,7 @@ mod tests {
         assert_eq!(error.code, -32022);
         assert!(!error.response(Some(&json!(1))).to_string().contains(secret));
         let error = server
-            .call_tool(&client, &json!({"name": secret}), false)
+            .call_tool(&client, &json!({"name": secret}))
             .unwrap_err();
         assert_eq!(error.code, -32602);
         assert!(error.message.contains("memory_forget"));
@@ -1651,7 +1613,7 @@ mod tests {
         ] {
             let reply = to_json(
                 &server
-                    .call_tool(&client, &json!({"name":name,"arguments":args}), false)
+                    .call_tool(&client, &json!({"name":name,"arguments":args}))
                     .unwrap(),
             )
             .unwrap();
@@ -1673,11 +1635,7 @@ mod tests {
         assert!(!error.message.contains(secret));
         for (uri, code, hint) in [
             (format!("unknown://{secret}"), -32602, "valid URIs"),
-            (
-                format!("matrix://memory/{secret}@2"),
-                -32602,
-                "without @revision",
-            ),
+            (format!("matrix://memory/{secret}@2"), -32602, "valid URIs"),
             (
                 format!("zion://memory/{secret}"),
                 -32602,
@@ -1688,11 +1646,7 @@ mod tests {
                 -32002,
                 "outside current scope",
             ),
-            (
-                "matrix://memory/mem-01234567".into(),
-                -32002,
-                "outside current scope",
-            ),
+            ("matrix://memory/mem-01234567".into(), -32602, "valid URIs"),
             (
                 "zion://overflow/00000000-0000-0000-0000-000000000000".into(),
                 -32002,
@@ -1821,7 +1775,7 @@ mod tests {
             assert!(!schema.is_valid(&json!({"overflow": true, "sizeBytes": 10, "unexpected": 1})));
         }
         let get = &CATALOG.schemas["memory_get"].output;
-        let id = "a".repeat(32);
+        let id = "mem-aaaaaaaa";
         assert!(get.is_valid(&json!({"items": [{"status": "unavailable", "id": id}]})));
         assert!(
             !get.is_valid(&json!({"items": [{"status": "unavailable", "id": id, "record": {}}]}))
@@ -1833,15 +1787,15 @@ mod tests {
     }
 
     #[test]
-    fn catalog_validates_both_memory_id_forms_and_distinct_request_ids() {
+    fn catalog_validates_typed_ids_only() {
         let get = &CATALOG.schemas["memory_get"];
         let forget = &CATALOG.schemas["memory_forget"];
         let receipt = &CATALOG.schemas["memory_put"].output;
-        let legacy = "a".repeat(32);
+        let old = "a".repeat(32);
         let short = "mem-0123abcx";
-        for id in [legacy.as_str(), short] {
+        for id in [short, "mem-aaaaaaaa"] {
             assert!(get.input.is_valid(&json!({"id": id})));
-            assert!(get.input.is_valid(&json!({"ids": [id, legacy]})));
+            assert!(get.input.is_valid(&json!({"ids": [id, short]})));
             assert!(
                 get.output
                     .is_valid(&json!({"items": [{"status": "unavailable", "id": id}]}))
@@ -1851,7 +1805,7 @@ mod tests {
                     .input
                     .is_valid(&json!({"id": id, "expected_revision": 1}))
             );
-            for request_id in [legacy.as_str(), "req-0123abcxyz"] {
+            for request_id in ["req-aaaaaaaaaa", "req-0123abcxyz"] {
                 assert!(receipt.is_valid(&json!({
                     "id": id, "revision": 1, "state": "active", "sequence": 1,
                     "request_id": request_id,
@@ -1859,6 +1813,7 @@ mod tests {
             }
         }
         for id in [
+            old.as_str(),
             "req-0123abcxyz",
             "mem-0123abcxyz",
             "mem-0123abc",
@@ -1879,6 +1834,7 @@ mod tests {
             "id": short, "revision": 1, "state": "active", "sequence": 1,
             "request_id": short,
         })));
+        assert!(!receipt.is_valid(&json!({"id": short, "revision": 1, "state": "active", "sequence": 1, "request_id": old})));
     }
 
     #[test]

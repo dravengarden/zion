@@ -11,7 +11,9 @@ mod observations;
 mod queries;
 
 pub use context::{CONTEXT_HEADER, CONTEXT_QUERY_BYTES};
-pub use journal::{Ledger, Operation, prior_sources};
+pub(crate) use identifiers::resolve_in_records;
+pub use journal::{Ledger, Operation, STORAGE_SCHEMA, prior_sources};
+pub(crate) use journal::{projection, replay_entries};
 pub use mutations::{KINDS, MAX_SOURCES, forget, put};
 pub use observations::Archive;
 pub use queries::{SearchOptions, search_in};

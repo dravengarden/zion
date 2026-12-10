@@ -52,7 +52,7 @@ impl Store {
         {
             return Err(Refusal::with_status(
                 "invalid",
-                "Pass the bare mem-<8> memory id (or legacy 32-hex id) without @revision to read the latest record, or use /v1/read with refs:[{id, revision}] for an exact revision",
+                "Pass the bare mem-<8> memory id without @revision to read the latest record, or use /v1/read with refs:[{id, revision}] for an exact revision",
                 400,
             ));
         }
@@ -69,7 +69,7 @@ impl Store {
         Ok(record.clone())
     }
 
-    /// Bounded batch get: up to 16 bare memory IDs (short or legacy),
+    /// Bounded batch get: up to 16 bare memory IDs,
     /// reusing exact scope authorization and logical-forgetting eligibility so
     /// missing, forgotten, expired, candidate, and unauthorized records all
     /// produce indistinguishable `unavailable` entries.
@@ -84,7 +84,7 @@ impl Store {
         if ids.is_empty() {
             return Err(Refusal::with_status(
                 "invalid",
-                "ids must contain at least one mem-<8> or legacy 32-hex memory id",
+                "ids must contain at least one mem-<8> memory id",
                 400,
             ));
         }
@@ -101,7 +101,7 @@ impl Store {
             let Some(raw) = id.as_str() else {
                 return Err(Refusal::with_status(
                     "invalid",
-                    "Each id in ids must be a mem-<8> or legacy 32-hex string",
+                    "Each id in ids must be a mem-<8> string",
                     400,
                 ));
             };
@@ -112,14 +112,14 @@ impl Store {
             {
                 return Err(Refusal::with_status(
                     "invalid",
-                    "Pass bare mem-<8> memory ids (or legacy 32-hex ids) without @revision to read latest records",
+                    "Pass bare mem-<8> memory ids without @revision to read latest records",
                     400,
                 ));
             }
             if !model::is_memory_id(raw) {
                 return Err(Refusal::with_status(
                     "invalid",
-                    "Each id in ids must be a lowercase mem-<8> or legacy 32-hex memory id",
+                    "Each id in ids must be a lowercase mem-<8> memory id",
                     400,
                 ));
             }

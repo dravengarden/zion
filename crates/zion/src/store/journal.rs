@@ -16,21 +16,20 @@ use std::process::Command;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+pub const STORAGE_SCHEMA: i64 = 3;
+
 /// What a journaled operation keeps resident: enough to answer a repeat or
 /// a receipt. Records stay in the journal on disk.
 pub struct Operation {
-    pub schema: i64,
     pub fingerprint: Box<str>,
-    /// The canonical binding of a batch (schema 2) entry.
+    /// The canonical binding of a scoped batch receipt.
     binding: Option<Box<str>>,
     receipt: Box<str>,
 }
 
 impl Operation {
     fn from_entry(entry: &Value) -> Self {
-        let schema = as_int(get(entry, "schema")).unwrap_or(0);
         Self {
-            schema,
             fingerprint: str_of(entry, "fingerprint").into(),
             binding: entry
                 .get("binding")
@@ -45,8 +44,7 @@ impl Operation {
 
     /// Whether this is a committed batch of exactly this binding.
     pub fn committed_for(&self, binding: &Value) -> bool {
-        self.schema == 2
-            && self.binding.as_deref() == Some(json::canonical_string(binding).as_str())
+        self.binding.as_deref() == Some(json::canonical_string(binding).as_str())
     }
 }
 
@@ -55,7 +53,9 @@ fn journal_name(name: &str) -> bool {
     bytes.len() == 12 + 1 + 64 + 5
         && bytes[..12].iter().all(u8::is_ascii_digit)
         && bytes[12] == b'-'
-        && model::is_hex(&name[13..77], 64)
+        && bytes[13..77]
+            .iter()
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
         && name.ends_with(".json")
 }
 
@@ -67,10 +67,10 @@ impl Store {
         let manifest = root.join("instance.json");
         if fs::exists(&manifest) {
             let schema = as_int(get(&load(&manifest)?, "storage_schema"));
-            if !matches!(schema, Some(1 | 2)) {
+            if schema != Some(STORAGE_SCHEMA) {
                 return Err(Refusal::new(
                     "schema",
-                    "Unsupported instance storage schema",
+                    "Unsupported instance storage schema; run zion migrate-instance",
                 ));
             }
         }
@@ -171,41 +171,20 @@ impl Store {
         }))
     }
 
-    pub fn storage_schema(&self) -> Result<Option<i64>> {
+    fn check_storage_schema(&self) -> Result<()> {
         let manifest = self.root.join("instance.json");
-        if fs::exists(&manifest) {
-            Ok(as_int(get(&load(&manifest)?, "storage_schema")))
-        } else {
-            Ok(Some(2))
-        }
-    }
-
-    pub fn upgrade_storage(&self, expected: &Value) -> Result<Value> {
-        let mut locked = self.lock()?;
-        locked.refresh()?;
-        if as_int(expected) != Some(locked.state.sequence) {
-            return Err(Refusal::with_status(
-                "revision_conflict",
-                "Checkpoint sequence changed before migration",
-                409,
+        if fs::exists(&manifest)
+            && as_int(get(&load(&manifest)?, "storage_schema")) != Some(STORAGE_SCHEMA)
+        {
+            return Err(Refusal::new(
+                "schema",
+                "Unsupported instance storage schema; run zion migrate-instance",
             ));
         }
-        let path = self.root.join("instance.json");
-        let mut manifest = load(&path)?;
-        let previous = manifest
-            .get("storage_schema")
-            .cloned()
-            .ok_or_else(fs::shape)?;
-        manifest["storage_schema"] = 2.into();
-        let mut bytes = canonical(&manifest);
-        bytes.push(b'\n');
-        atomic(&path, &bytes)?;
-        Ok(
-            json!({"previous_schema": previous, "storage_schema": 2, "sequence": locked.state.sequence}),
-        )
+        Ok(())
     }
 
-    pub fn execution_receipt(&self, binding: &Value, operation: &Value) -> Result<Value> {
+    pub fn receipt(&self, binding: &Value, operation: &Value) -> Result<Value> {
         let name = identity(Some(operation), "operation")?;
         let key = digest(&json!([binding["owner"], binding["provider"], name]));
         let mut locked = self.lock()?;
@@ -489,6 +468,132 @@ impl Store {
     }
 }
 
+/// Validate a journal entry and publish it to a pure in-memory replay state.
+/// The offline migrator uses exactly this validation before any disk writes.
+fn apply_entry(state: &mut State, name: &str, operation: &Value) -> Result<()> {
+    if !journal_name(name) {
+        return Err(fs::corrupt());
+    }
+    let number: i64 = name[..12].parse().map_err(|_| fs::corrupt())?;
+    if as_int(get(operation, "schema")) != Some(STORAGE_SCHEMA) || number != state.sequence + 1 {
+        return Err(Refusal::with_status(
+            "corrupt",
+            "Unsupported or discontinuous memory journal",
+            500,
+        ));
+    }
+    let key = &name[13..77];
+    if get(operation, "key") != key || !model::is_hex(str_of(operation, "fingerprint"), 64) {
+        return Err(Refusal::with_status(
+            "corrupt",
+            "Invalid journal operation",
+            500,
+        ));
+    }
+    let records = get(operation, "records")
+        .as_array()
+        .filter(|r| r.len() <= 8)
+        .ok_or_else(fs::corrupt)?;
+    let receipt = get(operation, "receipt");
+    if as_int(get(receipt, "sequence")) != Some(number) {
+        return Err(fs::corrupt());
+    }
+    let mutation = |record: &Value| json!({"id": record["id"], "revision": record["revision"], "state": record["state"]});
+    if let Some(binding) = operation.get("binding") {
+        if !binding.is_object()
+            || receipt["status"] != "committed"
+            || receipt["mutations"] != json!(records.iter().map(mutation).collect::<Vec<_>>())
+        {
+            return Err(fs::corrupt());
+        }
+    } else if records.len() != 1
+        || receipt["id"] != records[0]["id"]
+        || receipt["revision"] != records[0]["revision"]
+        || receipt["state"] != records[0]["state"]
+    {
+        return Err(fs::corrupt());
+    }
+    let mut seen = HashSet::new();
+    // Validate the complete entry before publishing any of its records.
+    for record in records {
+        let id = record.get("id").and_then(Value::as_str).unwrap_or_default();
+        let valid = record.is_object()
+            && as_int(get(record, "schema")) == Some(1)
+            && model::is_memory_id(id)
+            && !seen.contains(id)
+            && matches!(
+                str_of(record, "state"),
+                "active" | "candidate" | "forgotten"
+            )
+            && get(record, "state").is_string()
+            && get(record, "body").is_string()
+            && as_int(get(record, "revision")).is_some();
+        if !valid {
+            return Err(Refusal::with_status(
+                "corrupt",
+                "Invalid journal record",
+                500,
+            ));
+        }
+        let expected = state
+            .records
+            .get(id)
+            .map_or(1, |p| as_int(get(p, "revision")).unwrap_or(0) + 1);
+        if as_int(get(record, "revision")) != Some(expected) {
+            return Err(Refusal::with_status(
+                "corrupt",
+                "Memory journal revision mismatch",
+                500,
+            ));
+        }
+        seen.insert(id.to_owned());
+    }
+    if state.operations.contains_key(key) {
+        return Err(Refusal::with_status(
+            "corrupt",
+            "Repeated operation in journal",
+            500,
+        ));
+    }
+    for record in records {
+        let id = str_of(record, "id").to_owned();
+        state.index.forget(&id);
+        state.records.insert(id, Arc::new(record.clone()));
+    }
+    // Repeats and receipts need only the operation's identity. Keeping
+    // the whole entry would hold every superseded revision in memory;
+    // the journal on disk retains them (prior_sources).
+    state
+        .operations
+        .insert(key.to_owned(), Operation::from_entry(operation));
+    state.sequence = number;
+    Ok(())
+}
+
+pub(crate) fn replay_entries(entries: &[(String, Value)]) -> Result<Records> {
+    let mut state = State {
+        records: IndexMap::new(),
+        operations: HashMap::new(),
+        sequence: 0,
+        index: SearchIndex::default(),
+    };
+    for (name, entry) in entries {
+        apply_entry(&mut state, name, entry)?;
+    }
+    Ok(state.records)
+}
+
+pub(crate) fn projection(record: &Value) -> Vec<u8> {
+    let mut metadata = record.as_object().cloned().unwrap_or_default();
+    metadata.shift_remove("body");
+    let mut content = b"---\n".to_vec();
+    content.extend(canonical(&Value::Object(metadata)));
+    content.extend_from_slice(b"\n---\n\n");
+    content.extend_from_slice(str_of(record, "body").as_bytes());
+    content.push(b'\n');
+    content
+}
+
 impl Locked<'_> {
     pub fn refresh_timed(&mut self, timings: &mut OpTimings) -> Result<()> {
         let started = std::time::Instant::now();
@@ -498,7 +603,7 @@ impl Locked<'_> {
     }
 
     pub fn refresh(&mut self) -> Result<()> {
-        let schema = self.store.storage_schema()?;
+        self.store.check_storage_schema()?;
         let state = &mut *self.state;
         let mut names: Vec<String> = Vec::new();
         for path in fs::listing(&self.store.root.join("journal"), ".json")? {
@@ -522,104 +627,7 @@ impl Locked<'_> {
                 continue;
             }
             let operation = load(&self.store.root.join("journal").join(&name))?;
-            let entry_schema = as_int(get(&operation, "schema"));
-            if !matches!(entry_schema, Some(1 | 2)) || number != state.sequence + 1 {
-                return Err(Refusal::with_status(
-                    "corrupt",
-                    "Unsupported or discontinuous memory journal",
-                    500,
-                ));
-            }
-            let key = &name[13..77];
-            if get(&operation, "key") != key {
-                return Err(Refusal::with_status(
-                    "corrupt",
-                    "Invalid journal operation",
-                    500,
-                ));
-            }
-            let records: Vec<Value> = if entry_schema == Some(1) {
-                vec![get(&operation, "record").clone()]
-            } else {
-                match get(&operation, "records") {
-                    Value::Array(records) if records.len() <= 8 => records.clone(),
-                    _ => {
-                        return Err(Refusal::with_status(
-                            "corrupt",
-                            "Invalid journal batch",
-                            500,
-                        ));
-                    }
-                }
-            };
-            if records.len() > 8 {
-                return Err(Refusal::with_status(
-                    "corrupt",
-                    "Invalid journal batch",
-                    500,
-                ));
-            }
-            if entry_schema == Some(2) && schema != Some(2) {
-                return Err(Refusal::with_status(
-                    "schema",
-                    "Batch journal requires storage schema 2",
-                    500,
-                ));
-            }
-            let mut seen = HashSet::new();
-            // Validate the complete entry before publishing any of its records.
-            for record in &records {
-                let id = record.get("id").and_then(Value::as_str).unwrap_or_default();
-                let valid = record.is_object()
-                    && as_int(get(record, "schema")) == Some(1)
-                    && model::is_memory_id(id)
-                    && !seen.contains(id)
-                    && matches!(
-                        str_of(record, "state"),
-                        "active" | "candidate" | "forgotten"
-                    )
-                    && get(record, "state").is_string()
-                    && get(record, "body").is_string()
-                    && as_int(get(record, "revision")).is_some();
-                if !valid {
-                    return Err(Refusal::with_status(
-                        "corrupt",
-                        "Invalid journal record",
-                        500,
-                    ));
-                }
-                let expected = state
-                    .records
-                    .get(id)
-                    .map_or(1, |p| as_int(get(p, "revision")).unwrap_or(0) + 1);
-                if as_int(get(record, "revision")) != Some(expected) {
-                    return Err(Refusal::with_status(
-                        "corrupt",
-                        "Memory journal revision mismatch",
-                        500,
-                    ));
-                }
-                seen.insert(id.to_owned());
-            }
-            if state.operations.contains_key(key) {
-                return Err(Refusal::with_status(
-                    "corrupt",
-                    "Repeated operation in journal",
-                    500,
-                ));
-            }
-            for record in records {
-                let id = str_of(&record, "id").to_owned();
-                state.index.forget(&id);
-                state.records.insert(id, Arc::new(record));
-            }
-            // Repeats and receipts need only the operation's identity. Keeping
-            // the whole entry would hold every superseded revision in memory;
-            // the journal on disk retains them (prior_sources).
-            state
-                .operations
-                .insert(key.to_owned(), Operation::from_entry(&operation));
-            state.sequence = number;
+            apply_entry(state, &name, &operation)?;
         }
         Ok(())
     }
@@ -628,13 +636,7 @@ impl Locked<'_> {
     pub fn project(&mut self, record: &Value, always: bool) -> Result<()> {
         let id = str_of(record, "id").to_owned();
         self.state.index.forget(&id);
-        let mut metadata = record.as_object().cloned().unwrap_or_default();
-        metadata.shift_remove("body");
-        let mut content = b"---\n".to_vec();
-        content.extend(canonical(&Value::Object(metadata)));
-        content.extend_from_slice(b"\n---\n\n");
-        content.extend_from_slice(str_of(record, "body").as_bytes());
-        content.push(b'\n');
+        let content = projection(record);
         let path = self.store.root.join("memories").join(format!("{id}.md"));
         if always {
             atomic(&path, &content)?
@@ -652,12 +654,6 @@ impl Locked<'_> {
         records: Vec<Value>,
         operation: &Value,
     ) -> Result<Value> {
-        if self.store.storage_schema()? != Some(2) {
-            return Err(Refusal::new(
-                "schema",
-                "Upgrade storage to schema 2 before transactional writes",
-            ));
-        }
         let number = self.state.sequence + 1;
         let mutations: Vec<Value> = records
             .iter()
@@ -665,7 +661,7 @@ impl Locked<'_> {
             .collect();
         let receipt = json!({"status": "committed", "operation": operation, "sequence": number, "mutations": mutations});
         let entry = json!({
-            "schema": 2,
+            "schema": STORAGE_SCHEMA,
             "key": key,
             "fingerprint": fingerprint,
             "binding": binding,
@@ -688,15 +684,9 @@ impl Locked<'_> {
     }
 }
 
-/// The record store a write operates on: the durable writer or an execution
-/// snapshot that stages mutations.
+/// The durable writer ledger.
 pub trait Ledger {
     fn records(&self) -> &Records;
-    /// Whether an ID is occupied outside a scoped execution snapshot. These
-    /// reservations are used only for allocation, never lookup or recall.
-    fn id_reserved(&self, _id: &str) -> bool {
-        false
-    }
     fn private(&self) -> &Path;
     fn root(&self) -> &Path;
     fn repeat(&self, key: &str, fingerprint: &str) -> Result<Option<Value>>;
@@ -741,10 +731,10 @@ impl Ledger for Locked<'_> {
             "sequence": number,
         });
         let operation = json!({
-            "schema": 1,
+            "schema": STORAGE_SCHEMA,
             "key": key,
             "fingerprint": fingerprint,
-            "record": record,
+            "records": [record],
             "receipt": receipt,
         });
         atomic(
@@ -758,7 +748,7 @@ impl Ledger for Locked<'_> {
         self.refresh()?;
         // The durable journal is the commit point. A failed projection can be
         // repaired by restart; retrying the operation returns the same receipt.
-        self.project(&operation["record"], true)?;
+        self.project(&operation["records"][0], true)?;
         Ok(receipt)
     }
 }
@@ -774,14 +764,9 @@ pub fn prior_sources(root: &Path, record_id: &str) -> Result<Vec<Value>> {
     let mut sources = Vec::new();
     for path in fs::listing(&root.join("journal"), ".json")? {
         let operation = load(&path)?;
-        let records: Vec<Value> = if as_int(get(&operation, "schema")) == Some(1) {
-            vec![get(&operation, "record").clone()]
-        } else {
-            get(&operation, "records")
-                .as_array()
-                .cloned()
-                .ok_or_else(fs::shape)?
-        };
+        let records = get(&operation, "records")
+            .as_array()
+            .ok_or_else(fs::shape)?;
         for record in records {
             if record.get("id").and_then(Value::as_str) == Some(record_id) {
                 sources.extend(record["sources"].as_array().cloned().unwrap_or_default());

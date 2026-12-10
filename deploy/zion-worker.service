@@ -5,13 +5,10 @@ After=zion-server.service network-online.target
 
 [Service]
 Type=simple
-EnvironmentFile=-%h/.config/matrix/service.env
 EnvironmentFile=-%h/.config/zion/service.env
-EnvironmentFile=-%h/.config/matrix/extractor.env
 EnvironmentFile=-%h/.config/zion/extractor.env
-# ZION_COMMAND (or legacy MATRIX_COMMAND) names the release executable
-# (or an interpreter and release); defaults to zion on PATH.
-ExecStart=/usr/bin/env sh -efc 'cmd=$${ZION_COMMAND:-$${MATRIX_COMMAND:-zion}}; instance=$${ZION_INSTANCE:-$${MATRIX_INSTANCE:?ZION_INSTANCE or MATRIX_INSTANCE must be set}}; exec /usr/bin/env $$cmd work --instance "$$instance"'
+# ZION_COMMAND names the release executable; defaults to zion on PATH.
+ExecStart=/usr/bin/env sh -efc 'cmd=$${ZION_COMMAND:-zion}; instance=$${ZION_INSTANCE:?ZION_INSTANCE must be set}; exec /usr/bin/env "$$cmd" work --instance "$$instance"'
 Restart=on-failure
 RestartSec=10
 UMask=0077

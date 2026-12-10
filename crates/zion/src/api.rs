@@ -1,4 +1,4 @@
-//! Bounded views over the store, shared by CodeAct, HTTP and sandbox calls.
+//! Bounded, revision-aware HTTP and MCP views over the store.
 
 use crate::json::{self, as_int, canonical, digest};
 use crate::model::{self, Refusal, Result};
@@ -9,17 +9,13 @@ use crate::text;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE;
 use hmac::{Hmac, Mac};
-use indexmap::IndexMap;
 use serde_json::{Map, Value, json};
 use sha2::Sha256;
 
-/// What a memory view reads: the durable writer or an execution snapshot.
+/// A bounded view of the refreshed durable writer.
 pub trait View {
     fn records(&self) -> &crate::store::Records;
     fn sequence(&self) -> i64;
-    fn stage_version(&self) -> i64 {
-        0
-    }
     fn cursor_key(&self) -> &[u8; 32];
     fn search(
         &mut self,
@@ -28,12 +24,6 @@ pub trait View {
         limit: &Value,
         options: &SearchOptions,
     ) -> Result<Value>;
-    fn stage(&mut self, _method: &str, _payload: &Value) -> Result<Value> {
-        Err(Refusal::new(
-            "read_only",
-            "Mutations require memory_execute",
-        ))
-    }
 }
 
 pub fn reference(record: &Value) -> Value {
@@ -66,17 +56,15 @@ fn expired() -> Refusal {
     )
 }
 
-/// A session's bounded memory API with the references it has returned.
+/// A session's bounded memory API.
 pub struct MemoryApi {
     pub binding: Value,
-    pub references: IndexMap<(String, i64), Value>,
 }
 
 impl MemoryApi {
     pub fn new(binding: &Value) -> Self {
         Self {
             binding: binding.clone(),
-            references: IndexMap::new(),
         }
     }
 
@@ -84,7 +72,6 @@ impl MemoryApi {
         let mut payload = json!({
             "binding": digest(&self.binding),
             "sequence": view.sequence(),
-            "stage": view.stage_version(),
             "expires": json::number(model::clock() + 30.0),
         });
         if let Some(Value::Object(extra)) = extra {
@@ -111,8 +98,7 @@ impl MemoryApi {
             && payload["expires"]
                 .as_f64()
                 .is_some_and(|e| e >= model::clock())
-            && as_int(&payload["sequence"]) == Some(view.sequence())
-            && as_int(&payload["stage"]) == Some(view.stage_version());
+            && as_int(&payload["sequence"]) == Some(view.sequence());
         if valid { Ok(payload) } else { Err(expired()) }
     }
 
@@ -126,7 +112,7 @@ impl MemoryApi {
             "search" => self.search(view, payload)?,
             "read" => self.read(view, payload)?,
             "list" => self.list(view, payload)?,
-            _ => view.stage(name, payload)?,
+            _ => unreachable!("validated read method"),
         };
         validate(output, &result)?;
         Ok(result)
@@ -171,17 +157,8 @@ impl MemoryApi {
                 break;
             }
             result = candidate;
-            self.remember(record);
         }
         Ok(result)
-    }
-
-    fn remember(&mut self, record: &Value) {
-        let key = (
-            record["id"].as_str().unwrap_or_default().to_owned(),
-            as_int(&record["revision"]).unwrap_or(0),
-        );
-        self.references.insert(key, reference(record));
     }
 
     fn read(&mut self, view: &mut dyn View, payload: &Value) -> Result<Value> {
@@ -225,7 +202,6 @@ impl MemoryApi {
                                 })
                                 .collect();
                         }
-                        self.remember(&record);
                         json!({"status": "ok", "record": value})
                     }
                 }
@@ -296,7 +272,6 @@ impl MemoryApi {
                 break;
             }
             result["items"].as_array_mut().expect("items").push(summary);
-            self.remember(record);
         }
         Ok(result)
     }

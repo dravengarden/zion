@@ -50,18 +50,25 @@ enrollment and recovery.
 
 ## Compatibility
 
-The HTTP wire protocol remains `zion_http_v1`.
-New instances keep private state under `.zion/` and advertise the
-`zion-memory` MCP identity (`zion://` URIs, `X-Zion-Binding`, and
-`ZION_SESSION_BINDING`). Existing `.matrix/` instances, `MATRIX_*`
-environment variables, `X-Matrix-Binding`, and `matrix://` URIs continue to
-work. The four memory tool names are unchanged.
+Zion defines the current design; clients, including Matrix, follow it.
+The HTTP contract is `zion_http_v1`; the MCP server uses `zion-memory`,
+`POST /mcp`, `zion://` URIs and `X-Zion-Binding`, the host override is
+`ZION_SESSION_BINDING`, and the instance private directory is `.zion/`.
+The four `memory_*` tool names are unchanged. Memory and request IDs are
+typed short IDs. There are no legacy runtime aliases or historical SDKs.
 
-The service is Rust since version 0.4.0. Historical CodeAct SDK and batch
-journal compatibility are retained; the old guest-program execution
-endpoints are retired in the current API. The [compatibility guide](docs/compatibility.md)
-explains the synthetic Python-reference golden transcript and intentional
-surface changes.
+Before starting the new service against existing data, stop the instance,
+checkpoint and back up private state, then run:
+
+```sh
+zion migrate-instance --instance "$HOME/zion-example" --dry-run
+zion migrate-instance --instance "$HOME/zion-example"
+```
+
+Migration preserves data and records the old-to-new ID map privately.
+See the [compatibility guide](docs/compatibility.md) for the current
+contract and [instance operations](docs/operations.md#migrate-an-instance)
+for cutover, verification and rollback.
 
 ## Development
 

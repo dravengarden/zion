@@ -34,8 +34,8 @@ pub fn is_hex(value: &str, length: usize) -> bool {
 const CROCKFORD: &[u8; 32] = b"0123456789abcdefghjkmnpqrstvwxyz";
 const MEMORY_SHORT_ID_LENGTH: usize = 8;
 const REQUEST_SHORT_ID_LENGTH: usize = 10;
-pub const MEMORY_ID_PATTERN: &str = "^(mem-[0123456789abcdefghjkmnpqrstvwxyz]{8}|[a-f0-9]{32})$";
-pub const REQUEST_ID_PATTERN: &str = "^(req-[0123456789abcdefghjkmnpqrstvwxyz]{10}|[a-f0-9]{32})$";
+pub const MEMORY_ID_PATTERN: &str = "^mem-[0123456789abcdefghjkmnpqrstvwxyz]{8}$";
+pub const REQUEST_ID_PATTERN: &str = "^req-[0123456789abcdefghjkmnpqrstvwxyz]{10}$";
 
 /// Encode the first `len * 5` bits, most significant bit first, in lowercase
 /// Crockford Base32. There must be enough input bits; no padding or modulo
@@ -67,7 +67,7 @@ pub fn new_request_id() -> String {
     )
 }
 
-/// A deterministic memory identity. Salt zero hashes exactly the legacy
+/// A deterministic memory identity. Salt zero hashes the canonical
 /// tuple; occupied IDs belonging to other tuples are resolved by the ledger
 /// using successive positive salts.
 pub fn derive_memory_id(owner: &Value, scope: &Value, topic: &str, salt: u32) -> String {
@@ -90,11 +90,11 @@ fn is_short_id(value: &str, prefix: &str, length: usize) -> bool {
 }
 
 pub fn is_memory_id(value: &str) -> bool {
-    is_short_id(value, "mem-", MEMORY_SHORT_ID_LENGTH) || is_hex(value, 32)
+    is_short_id(value, "mem-", MEMORY_SHORT_ID_LENGTH)
 }
 
 pub fn is_request_id(value: &str) -> bool {
-    is_short_id(value, "req-", REQUEST_SHORT_ID_LENGTH) || is_hex(value, 32)
+    is_short_id(value, "req-", REQUEST_SHORT_ID_LENGTH)
 }
 
 #[cfg(test)]
@@ -162,9 +162,9 @@ mod tests {
     }
 
     #[test]
-    fn short_ids_are_typed_and_strict_but_legacy_hex_is_accepted() {
-        let legacy = "0123456789abcdef0123456789abcdef";
-        assert!(is_memory_id(legacy) && is_request_id(legacy));
+    fn short_ids_are_typed_and_strict() {
+        let hex_id = "0123456789abcdef0123456789abcdef";
+        assert!(!is_memory_id(hex_id) && !is_request_id(hex_id));
         let memory = "mem-0123abcx";
         assert!(is_memory_id(memory) && !is_request_id(memory));
         let request = new_request_id();
@@ -214,8 +214,8 @@ mod tests {
             assert!(!is_request_id(invalid), "{invalid:?}");
             assert!(!req_pattern.is_match(invalid), "{invalid:?}");
         }
-        assert!(mem_pattern.is_match(memory) && mem_pattern.is_match(legacy));
-        assert!(req_pattern.is_match(&request) && req_pattern.is_match(legacy));
+        assert!(mem_pattern.is_match(memory) && !mem_pattern.is_match(hex_id));
+        assert!(req_pattern.is_match(&request) && !req_pattern.is_match(hex_id));
         assert!(!mem_pattern.is_match(&request) && !req_pattern.is_match(memory));
     }
 }

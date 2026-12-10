@@ -25,11 +25,12 @@ not share the memory server's machine or execution runtime.
 ### req-2q5g8w: One private state and writer-lock domain
 
 Each instance must have one private state directory and writer-lock domain.
-New instances use `.zion/`; existing `.matrix/` instances remain valid.
-An instance with both directories must be refused. An opened store must
-not silently switch private directories.
+Only `.zion/` is supported. Refuse an instance with the former private
+directory, dual directories, or a symlink. The offline migrator is the
+sole previous-format reader. An opened store must not silently switch
+private directories.
 
-- Verified-by: `test:crates/zion/src/service/transport/tests.rs::store_refuses_dual_private_directories_without_switching_locks`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::store_requires_current_private_directory`
 
 ### req-j4y8tx: Public product, private instances
 
@@ -52,9 +53,10 @@ Standalone HTTP and MCP work without a session-control service. An
 optional control adapter can add the same bound memory tools and refresh
 context at prompt boundaries. Test native CLI hooks and remote adapters
 separately with pinned client fixtures. Do not disable native memory
-before replacement acceptance. New sessions can select compatible
-generations while existing workers retain theirs; change instance
-release pins only after migration and restore checks.
+before replacement acceptance. Zion owns the current wire contract; clients
+follow it rather than negotiate obsolete Zion aliases. Change the instance
+release pin only after stopping the prior generation, migration and restore
+checks, and refreshing client discovery. See [ADR-007](../decisions/adr-007-no-backward-compatibility.md).
 
 ### req-v5c8r3: Require evidence beyond deterministic mechanism tests
 

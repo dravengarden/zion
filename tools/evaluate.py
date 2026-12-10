@@ -24,9 +24,7 @@ parser.add_argument(
     help="JSON argv array; credentials stay in its owned environment",
 )
 parser.add_argument("--report", type=Path, required=True)
-parser.add_argument(
-    "--zion", "--matrix", type=Path, help="release binary (default: this checkout's build)"
-)
+parser.add_argument("--zion", type=Path, help="release binary (default: this checkout's build)")
 args = parser.parse_args()
 driver = json.loads(args.driver.read_bytes())
 binary = args.zion or default_binary()

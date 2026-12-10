@@ -39,13 +39,13 @@ that module part of the consuming area's paths.
 | `model/time.rs` | learning, retrieval, storage | Evidence ordering, expiry and durable UTC timestamps |
 | `retrieval.rs` | access, learning, retrieval | Scoped eligibility, stale candidates and ranking |
 | `service/dispatch.rs` | access, mcp-surface | Authenticated bound operation dispatch |
-| `service/transport.rs` | access, mcp-surface | Transport authorization and binding aliases |
-| `store/journal.rs` | identifiers, storage | Mixed-ID replay and projection identity |
+| `service/transport.rs` | access, mcp-surface | Transport authorization and current binding |
+| `store/journal.rs` | identifiers, storage | Typed-ID replay and projection identity |
 | `store/mutations.rs` | access, learning, mcp-surface, storage | Evidence-validated scoped revisions and explicit write policy |
 | `store/observations.rs` | learning, storage | Durable capture, jobs and evidence retention |
 | `store/queries.rs` | access, identifiers, retrieval | Bare-ID lookup, scoped eligibility and browse ordering |
 | `text.rs`, `unicode_tables.rs` | learning, retrieval | Compatible Unicode and span normalization |
-| `transaction.rs` | access, identifiers, storage | Scoped snapshots, reserved IDs and atomic batch revalidation |
+| `migration/instance.rs` | identifiers, storage | Offline allocation and verified storage cutover |
 
 <!-- vasco:auto-index:start -->
 
@@ -61,6 +61,7 @@ that module part of the consuming area's paths.
 - [ADR-004: Retain Matrix compatibility aliases](decisions/adr-004-matrix-compatibility-aliases.md)
 - [ADR-005: Public product and private instances](decisions/adr-005-public-product-private-instances.md)
 - [ADR-006: Separate deterministic recall from asynchronous inference](decisions/adr-006-separate-recall-from-inference.md)
+- [ADR-007: Zion leads; migrate instances instead of keeping aliases](decisions/adr-007-no-backward-compatibility.md)
 
 ## specs/domains
 

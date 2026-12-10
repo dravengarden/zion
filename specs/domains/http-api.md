@@ -46,38 +46,37 @@ header lines to 64 KiB, parsed headers to 100 and MCP binding headers
 to 2,048 bytes. Stdio frames: 1 MiB; relay HTTP response bodies: 2 MiB
 plus 64 KiB (bundled `/v1` client: 512 KiB).
 
-## Binding and transport aliases
+## Binding and transport
 
 ### req-6q9t4h: One route and binding identity
 
-`POST /mcp` and `/mcp/direct` share the handler, authorization, writer and
-overflow state. Read JSON binding from `X-Zion-Binding` or
-`X-Matrix-Binding` (case-insensitive names). Reject conflicting values,
-including differing duplicates; accept identical aliases. The `/v1`
-API uses the body binding but also rejects conflicting binding headers.
+`POST /mcp` reads its JSON binding only from `X-Zion-Binding`
+(case-insensitive header name). Reject conflicting duplicate values.
+The `/v1` API uses the body binding and rejects conflicting current
+binding headers. No other MCP path or binding header is supported.
 
-- Verified-by: `test:crates/zion/src/service/transport/tests.rs::http_binding_header_aliases_and_conflicts`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::http_requires_zion_route_and_binding`
 
 ### req-w4c7n2: Stdio relay
 
 `zion mcp --config <private-client.json>` relays newline-delimited JSON-RPC
-with private, nonsymlink config, both binding headers and mirrored modern
-routing metadata. Preserve request IDs; valid notifications have no reply
-(HTTP 202). `--surface legacy` and `--surface direct` are aliases, not A/B
-routing. Golden replay checks stdio/HTTP parity.
+with private, nonsymlink config, the Zion binding header and mirrored
+modern routing metadata. Preserve request IDs; valid notifications have
+no reply (HTTP 202). Reject unknown command options. Golden replay checks
+stdio/HTTP parity.
 
 - Verified-by: `check:blackbox`
 
-### req-8t3k6m: Binding environment aliases
+### req-8t3k6m: Host binding override
 
-Prefer `ZION_SESSION_BINDING`; fall back to `MATRIX_SESSION_BINDING` only
-when unset. A selected empty value retains configured binding; a nonempty
-override must contain exactly project, machine and session. Warn on
-different values without printing them; refuse an invalid primary value.
+`ZION_SESSION_BINDING` is the sole host override. An unset or empty value
+retains configured binding; a nonempty override must contain exactly
+project, machine and session. Refuse invalid overrides without logging
+their content.
 
-- Verified-by: `test:crates/zion/src/adapters.rs::zion_session_binding_takes_precedence_over_legacy_env`
+- Verified-by: `test:crates/zion/src/adapters.rs::session_binding_uses_only_explicit_override`
 
-## Typed views and historical compatibility
+## Typed views and retired interfaces
 
 ### req-s5n8p3: Revision reads and paging snapshots
 
@@ -85,22 +84,21 @@ different values without printing them; refuse an invalid primary value.
 body/evidence view, budget 512–65,536 bytes (default 65,536). Return matching
 record, `changed` with `currentRevision` for a different eligible revision,
 or `unavailable`. Opaque signed tokens bind to the resolved binding,
-journal sequence and snapshot stage, TTL 30 seconds. Invalid/stale tokens
+journal sequence, TTL 30 seconds. Invalid/stale tokens
 require fresh search/list; cursors must also match filters.
 
-- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::typed_memory_ids_update_read_reload_and_forget`
 - Verified-by: `check:blackbox`
 
 ### req-n7q3p6: Retire guest execution
 
-Retire `memory_read`, `memory_execute`, `memory_receipt`, `/mcp/blitz`,
-`/v1/read_program`, `/v1/execute_program`, old SDK resource and program
-form of search. `zion sdk` retains `zion-ts-v1` and `matrix-ts-v1`
-with identical declarations. `/v1/receipt` resolves historical schema-2
-batch receipts for the matching binding, otherwise status unknown.
-Keep storage transaction validation, not guest execution. See
-[compatibility aliases](../decisions/adr-004-matrix-compatibility-aliases.md).
+No runtime SDK generation, guest execution, direct-route alias or
+program form of search is supported. Retire `memory_read`,
+`memory_execute`, `memory_receipt`, `/mcp/blitz`, `/v1/read_program`,
+`/v1/execute_program`, and the old SDK resource. `/v1/receipt` resolves
+scoped atomic merge receipts, otherwise status unknown. The service
+does not accept old product identifiers or storage formats. See
+[ADR-007](../decisions/adr-007-no-backward-compatibility.md).
 
-- Verified-by: `test:crates/zion/src/schema.rs::sdk_labels_share_identical_declarations`
-- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
+- Verified-by: `test:crates/zion/tests/blackbox.rs::rust_binary_golden_replay`
 - Verified-by: `check:blackbox`

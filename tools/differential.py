@@ -21,7 +21,7 @@ from collections import Counter
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--instance", type=Path, required=True)
 parser.add_argument("--python", required=True)
-parser.add_argument("--zion", "--matrix", "--rust", required=True)
+parser.add_argument("--zion", required=True)
 parser.add_argument("--observations", type=int, default=400)
 parser.add_argument("--queries", type=int, default=400)
 parser.add_argument("--seed", type=int, default=7)

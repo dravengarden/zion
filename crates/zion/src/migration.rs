@@ -1,4 +1,7 @@
-//! Read-only legacy import with explicit project placement and replay receipts.
+//! Offline instance migration and explicit read-only native import.
+
+mod instance;
+pub use instance::migrate_instance;
 
 use crate::json::digest;
 use crate::model::{Refusal, Result, redact};

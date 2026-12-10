@@ -49,16 +49,9 @@ class Instance:
         for project in projects:
             command += ["--project", project]
         self.cli(*command, "--port", str(self.port))
-        # Older evaluation arms initialize .matrix/ instead of .zion/. Do
-        # not choose between two private directories (or follow a symlink).
-        private = [
-            path
-            for name in (".zion", ".matrix")
-            if (path := self.root / name).exists() or path.is_symlink()
-        ]
-        if len(private) != 1 or private[0].is_symlink() or not private[0].is_dir():
-            raise RuntimeError("Expected exactly one .zion/ or .matrix/ private directory")
-        self.private = private[0]
+        self.private = self.root / ".zion"
+        if self.private.is_symlink() or not self.private.is_dir():
+            raise RuntimeError("Expected current Zion private directory")
         access = json.loads((self.private / "access.json").read_text())
         self.tokens = {client["provider"]: client["token"] for client in access["clients"]}
         self.server = None

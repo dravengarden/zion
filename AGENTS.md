@@ -10,10 +10,11 @@ Use an isolated task checkout based on the freshly fetched default branch.
 Preserve other writers and runtime directories. Run development and checks
 through the repository's pinned Nix shell; `nix develop -c just verify` is
 the product gate. The product is the Rust crate `crates/zion`; the Python
-implementation was retired in 0.4.0. The synthetic `fixtures/blackbox` golden
-transcript is based on the Python 0.3.16 release. Keep instance files, canonical
-digests and the API compatible unless an intentional difference is documented
-and tested. Review the complete diff; never force-push shared refs.
+implementation was retired in 0.4.0. The synthetic `fixtures/blackbox`
+golden transcript is recorded from the
+current Rust binary. Preserve canonical digests and memory data; breaking
+contracts ship with a one-shot migration. Document and test changes.
+Review the complete diff; never force-push shared refs.
 
 Use English for committed code and documentation. Link every docs page from
 `docs/INDEX.md`. `CLAUDE.md` links to this file. Do not run deployments or
@@ -29,15 +30,13 @@ than restoring duplicate contracts in docs.
 
 ## Data and inference
 
-- New memory and request IDs use lowercase Crockford Base32 `mem-<8>` and
-  `req-<10>`; preserve existing 32-hex IDs and full cryptographic digests
+- Memory and request IDs use lowercase Crockford Base32 `mem-<8>` and
+  `req-<10>` only; preserve full cryptographic digests
   ([short identifiers](specs/domains/identifiers.md)).
 - Primary CLI and wire identity use `zion`, `zion_http_v1`, `.zion/`,
   `ZION_SESSION_BINDING`, `X-Zion-Binding`, `zion://`, and MCP `zion-memory`
-  while keeping the four `memory_*` tool names unchanged. Preserve legacy
-  `.matrix/` instances (refuse if both private directories exist),
-  `MATRIX_*` env fallbacks, `X-Matrix-Binding`, and `matrix://` URI aliases.
-  Maintain historical SDK and storage transaction compatibility.
+  while keeping the four `memory_*` tool names unchanged. Zion leads;
+  clients follow. Do not add runtime aliases; use offline instance migration.
 
 Files are the durable memory authority; indexes and caches are rebuildable.
 Writes require scope, operation identity and optimistic revision. Do not

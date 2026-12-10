@@ -288,8 +288,7 @@ fn binding_for(record: &Value) -> Value {
         "provider" => "provider",
         _ => "session",
     };
-    // Keep the historical provider identity in operation keys and provenance.
-    let mut binding = json!({"owner": record["owner"], "provider": "matrix-consolidation"});
+    let mut binding = json!({"owner": record["owner"], "provider": "zion-consolidation"});
     binding[field] = record["scope"]["id"].clone();
     binding
 }

@@ -1,10 +1,9 @@
-//! Cross-interface contract and compatibility tests on disposable instances.
+//! Cross-interface contract tests on disposable instances.
 
 use super::*;
 use crate::fs::atomic;
 use crate::model::{self, derive_memory_id};
 use crate::store::{Ledger, Store};
-use crate::transaction::{Options, Transaction};
 use std::path::{Path, PathBuf};
 
 struct TempRoot(PathBuf);
@@ -43,7 +42,7 @@ fn test_app_with_admin(root: &Path, admin: bool) -> (Application, Principal, Val
     let store = Arc::new(Store::open(root).expect("open store"));
     let manifest = json!({
         "schema": 1,
-        "storage_schema": 2,
+        "storage_schema": crate::store::STORAGE_SCHEMA,
         "instance": "test",
         "projects": ["example"],
     });
@@ -79,36 +78,30 @@ fn test_app_with_admin(root: &Path, admin: bool) -> (Application, Principal, Val
 }
 
 #[test]
-fn store_refuses_dual_private_directories_without_switching_locks() {
+fn store_requires_current_private_directory() {
     let dir = TempRoot::new("private-conflict");
     let zion = dir.path().join(".zion");
-    let matrix = dir.path().join(".matrix");
-    fs::private_directory(&zion).unwrap();
-    fs::private_directory(&matrix).unwrap();
+    let old = dir.path().join(".matrix");
+    fs::private_directory(&old).unwrap();
     let refusal = Store::open(dir.path()).err().unwrap();
     assert_eq!(refusal.code, "config");
-    assert!(refusal.message.contains("Both .zion/ and .matrix/"));
-    for path in [&zion, &matrix] {
-        assert!(!path.join("writer.lock").exists());
-        assert!(!path.join("checkpoint.lock").exists());
-    }
+    assert!(refusal.message.contains("migrate-instance"));
+    assert!(!zion.exists());
+    assert!(!old.join("writer.lock").exists());
 
-    // A second directory introduced after opening must not cause a split
-    // lock domain either. Keep the selected directory and refuse writes.
-    std::fs::remove_dir(&matrix).unwrap();
+    std::fs::remove_dir(&old).unwrap();
     let store = Store::open(dir.path()).unwrap();
     assert_eq!(store.private, store.root.join(".zion"));
-    fs::private_directory(&matrix).unwrap();
+    fs::private_directory(&old).unwrap();
     assert_eq!(store.lock().err().unwrap(), refusal);
     assert_eq!(store.try_lock().err().unwrap(), refusal);
     assert_eq!(store.checkpoint(false).unwrap_err(), refusal);
-    assert!(!matrix.join("writer.lock").exists());
-    assert!(!matrix.join("checkpoint.lock").exists());
+    assert!(!old.join("writer.lock").exists());
     assert!(!zion.join("checkpoint.lock").exists());
 
-    // A legacy alias cannot weaken the existing no-symlinks rule.
-    std::fs::remove_dir(&matrix).unwrap();
-    std::os::unix::fs::symlink(&zion, &matrix).unwrap();
+    std::fs::remove_dir_all(&old).unwrap();
+    std::fs::remove_dir_all(&zion).unwrap();
+    std::os::unix::fs::symlink(dir.path().join("outside"), &zion).unwrap();
     assert_eq!(Store::open(dir.path()).err().unwrap().code, "unsafe");
 }
 
@@ -157,8 +150,8 @@ fn http_roundtrip(
 }
 
 #[test]
-fn http_binding_header_aliases_and_conflicts() {
-    let dir = TempRoot::new("binding-aliases");
+fn http_requires_zion_route_and_binding() {
+    let dir = TempRoot::new("binding");
     let (app, _, binding) = test_app(dir.path());
     let encoded = canonical_string(&binding);
     let mut other = binding.clone();
@@ -168,96 +161,57 @@ fn http_binding_header_aliases_and_conflicts() {
         "jsonrpc": "2.0", "id": 1, "method": "initialize",
         "params": {"protocolVersion": "2025-11-25"},
     });
-    let notification = json!({"jsonrpc": "2.0", "method": "notifications/initialized"});
-    for path in ["/mcp", "/mcp/direct"] {
-        for headers in [
-            vec![("X-Zion-Binding", encoded.as_str())],
-            vec![("X-Matrix-Binding", encoded.as_str())],
-            vec![
-                ("x-ZiOn-binding", encoded.as_str()),
-                ("x-matrix-binding", encoded.as_str()),
-            ],
-        ] {
-            let (status, result) = http_roundtrip(&app, "POST", path, &headers, Some(&initialize));
-            assert_eq!(status, 200, "{result}");
-            assert_eq!(result["result"]["serverInfo"]["name"], "zion-memory");
-        }
-        for headers in [
-            vec![
-                ("X-Zion-Binding", encoded.as_str()),
-                ("X-Matrix-Binding", other.as_str()),
-            ],
-            vec![
-                ("X-Matrix-Binding", encoded.as_str()),
-                ("x-zion-binding", other.as_str()),
-            ],
-            vec![
-                ("X-Zion-Binding", encoded.as_str()),
-                ("X-Matrix-Binding", encoded.as_str()),
-                ("X-ZION-BINDING", other.as_str()),
-            ],
-        ] {
-            let (status, result) = http_roundtrip(&app, "POST", path, &headers, Some(&initialize));
-            assert_eq!(status, 400, "{result}");
-            assert_eq!(result["error"], "invalid");
-            assert!(
-                result["message"]
-                    .as_str()
-                    .unwrap()
-                    .contains("Conflicting X-Zion-Binding")
-            );
-        }
-        assert_eq!(
-            http_roundtrip(
-                &app,
-                "POST",
-                path,
-                &[("X-Zion-Binding", &encoded)],
-                Some(&notification)
-            ),
-            (202, Value::Null)
-        );
-    }
+    let headers = [("x-ZiOn-binding", encoded.as_str())];
+    let (status, result) = http_roundtrip(&app, "POST", "/mcp", &headers, Some(&initialize));
+    assert_eq!(status, 200, "{result}");
+    assert_eq!(result["result"]["serverInfo"]["name"], "zion-memory");
+    assert_eq!(
+        http_roundtrip(&app, "POST", "/mcp/direct", &headers, Some(&initialize)).0,
+        404
+    );
+    assert_ne!(
+        http_roundtrip(
+            &app,
+            "POST",
+            "/mcp",
+            &[("X-Matrix-Binding", &encoded)],
+            Some(&initialize)
+        )
+        .0,
+        200
+    );
+    let conflict = [
+        ("X-Zion-Binding", encoded.as_str()),
+        ("x-zion-binding", other.as_str()),
+    ];
+    let (status, result) = http_roundtrip(&app, "POST", "/mcp", &conflict, Some(&initialize));
+    assert_eq!(status, 400, "{result}");
+    assert!(
+        result["message"]
+            .as_str()
+            .unwrap()
+            .contains("Conflicting X-Zion-Binding")
+    );
+    assert_eq!(
+        http_roundtrip(&app, "POST", "/v1/status", &conflict, Some(&json!({}))).0,
+        400
+    );
     assert_eq!(http_roundtrip(&app, "GET", "/healthz", &[], None).0, 200);
     assert_eq!(
         http_roundtrip(&app, "POST", "/v1/status", &[], Some(&json!({}))).0,
         200
     );
+    let notification = json!({"jsonrpc": "2.0", "method": "notifications/initialized"});
     assert_eq!(
-        http_roundtrip(
-            &app,
-            "POST",
-            "/v1/status",
-            &[("X-Zion-Binding", &encoded), ("X-Matrix-Binding", &other)],
-            Some(&json!({})),
-        )
-        .0,
-        400
+        http_roundtrip(&app, "POST", "/mcp", &headers, Some(&notification)),
+        (202, Value::Null)
     );
-
-    // Repeating the same MCP write through the legacy name must not
-    // create a second operation or a different memory identity.
     let write = json!({
         "jsonrpc": "2.0", "id": 2, "method": "tools/call",
-        "params": {
-            "name": "memory_put",
-            "arguments": stage_payload(operator_put("unused", "alias.identity", 0, "Stable operation identity.")),
-        },
+        "params": {"name": "memory_put", "arguments": stage_payload(operator_put("unused", "stable.identity", 0, "Stable operation identity."))},
     });
-    let (status, first) = http_roundtrip(
-        &app,
-        "POST",
-        "/mcp",
-        &[("X-Zion-Binding", &encoded)],
-        Some(&write),
-    );
-    let (repeated_status, repeated) = http_roundtrip(
-        &app,
-        "POST",
-        "/mcp/direct",
-        &[("X-Matrix-Binding", &encoded)],
-        Some(&write),
-    );
+    let (status, first) = http_roundtrip(&app, "POST", "/mcp", &headers, Some(&write));
+    let (repeated_status, repeated) = http_roundtrip(&app, "POST", "/mcp", &headers, Some(&write));
     assert_eq!((status, repeated_status), (200, 200));
     assert_eq!(first["result"]["isError"], false, "{first}");
     assert_eq!(repeated["result"]["isError"], false, "{repeated}");
@@ -286,9 +240,9 @@ fn get_rejects_decorated_revision_with_syntax_hint_and_records_citations_on_ok()
                     "topic": "example.test",
                     "kind": "decision",
                     "title": "Use bare id for get",
-                    "body": "Keep memory_get on bare 32-hex ids.",
+                    "body": "Keep memory_get on bare memory IDs.",
                     "expected_revision": 0,
-                    "sources": [{"event": "operator", "quote": "Keep memory_get on bare 32-hex ids."}],
+                    "sources": [{"event": "operator", "quote": "Keep memory_get on bare memory IDs."}],
                 }
             }),
         )
@@ -330,7 +284,7 @@ fn get_rejects_decorated_revision_with_syntax_hint_and_records_citations_on_ok()
         "context",
         &json!({
             "binding": binding,
-            "payload": { "query": "bare 32-hex ids" }
+            "payload": { "query": "bare memory IDs" }
         }),
     )
     .expect("context succeeds");
@@ -458,7 +412,7 @@ fn mcp_direct_surface_exposes_four_tools_batch_get_and_empty_query_list() {
     .expect("forget2");
 
     let headers = HeaderMap(vec![
-        ("X-Matrix-Binding".into(), canonical_string(&binding)),
+        ("X-Zion-Binding".into(), canonical_string(&binding)),
         ("MCP-Protocol-Version".into(), "2025-11-25".into()),
     ]);
 
@@ -500,7 +454,7 @@ fn mcp_direct_surface_exposes_four_tools_batch_get_and_empty_query_list() {
 
     // 3. Batch memory_get(ids[]) returns active record + indistinguishable unavailable
     //    for forgotten, cross-scope, and nonexistent IDs.
-    let missing_id = "00000000000000000000000000000000";
+    let missing_id = "mem-00000000";
     let Answer::Json(200, batch_res) = mcp_request(
         &app,
         &principal,
@@ -600,10 +554,6 @@ fn rpc(
         panic!("expected JSON-RPC response")
     };
     (status, body)
-}
-
-fn legacy_resource_uri(uri: &str) -> String {
-    format!("matrix://{}", uri.strip_prefix("zion://").unwrap())
 }
 
 fn operator_put(operation: &str, topic: &str, revision: i64, body: &str) -> Value {
@@ -841,37 +791,32 @@ fn mcp_tool(
 }
 
 #[test]
-fn mixed_memory_ids_update_read_reload_and_forget_without_renaming() {
-    let dir = TempRoot::new("mixed-memory-ids");
-    // Exercise mixed historical journal schemas in the original private
-    // directory, including idempotent writes after reopening.
-    fs::private_directory(&dir.path().join(".matrix")).unwrap();
-    atomic(&dir.path().join(".gitignore"), b".matrix/\n*.tmp\n").unwrap();
+fn typed_memory_ids_update_read_reload_and_forget() {
+    let dir = TempRoot::new("typed-memory-ids");
     let (app, principal, binding) = test_app(dir.path());
-    assert_eq!(app.store.private, app.store.root.join(".matrix"));
     let bound = principal.bind(Some(&binding)).unwrap();
     let scope = model::scope_for(&bound, "project").unwrap();
-    let legacy_id = digest(&json!([bound["owner"], scope, "legacy.topic"]))[..32].to_owned();
-    seed_record(&app.store, &bound, "legacy.topic", &legacy_id);
-    let legacy_path = fs::listing(&dir.path().join("journal"), ".json")
+    let first_id = derive_memory_id(&bound["owner"], &scope, "first.topic", 0);
+    seed_record(&app.store, &bound, "first.topic", &first_id);
+    let first_path = fs::listing(&dir.path().join("journal"), ".json")
         .unwrap()
         .pop()
         .unwrap();
-    let legacy_bytes = std::fs::read(&legacy_path).unwrap();
-    let legacy_projection = dir.path().join("memories").join(format!("{legacy_id}.md"));
-    let original_projection = std::fs::read(&legacy_projection).unwrap();
-    // Merely opening an old instance cannot rewrite its history or IDs.
+    let first_bytes = std::fs::read(&first_path).unwrap();
+    let first_projection = dir.path().join("memories").join(format!("{first_id}.md"));
+    let original_projection = std::fs::read(&first_projection).unwrap();
+    // Reopening cannot rewrite history or IDs.
     let reopened = Store::open(dir.path()).unwrap();
     assert_eq!(
-        reopened.get(&bound, &json!(legacy_id)).unwrap()["revision"],
+        reopened.get(&bound, &json!(first_id)).unwrap()["revision"],
         1
     );
-    let legacy_retry = reopened
+    let first_retry = reopened
         .put(
             &bound,
             &operator_put(
-                &format!("seed-{legacy_id}"),
-                "legacy.topic",
+                &format!("seed-{first_id}"),
+                "first.topic",
                 0,
                 "Original memory identifier.",
             ),
@@ -879,13 +824,13 @@ fn mixed_memory_ids_update_read_reload_and_forget_without_renaming() {
             None,
         )
         .unwrap();
-    assert_eq!(legacy_retry["id"], legacy_id);
-    assert_eq!(legacy_retry["revision"], 1);
-    assert_eq!(legacy_retry["sequence"], 1);
+    assert_eq!(first_retry["id"], first_id);
+    assert_eq!(first_retry["revision"], 1);
+    assert_eq!(first_retry["sequence"], 1);
     assert_eq!(reopened.status().unwrap()["sequence"], 1);
-    assert_eq!(std::fs::read(&legacy_path).unwrap(), legacy_bytes);
+    assert_eq!(std::fs::read(&first_path).unwrap(), first_bytes);
     assert_eq!(
-        std::fs::read(&legacy_projection).unwrap(),
+        std::fs::read(&first_projection).unwrap(),
         original_projection
     );
     drop(reopened);
@@ -911,7 +856,7 @@ fn mixed_memory_ids_update_read_reload_and_forget_without_renaming() {
     assert_eq!(repeated["structuredContent"]["id"], short_id);
     assert_eq!(repeated["structuredContent"]["sequence"], 2);
 
-    let update = operator_put("legacy-update", "legacy.topic", 1, "Revised identifier.");
+    let update = operator_put("first-update", "first.topic", 1, "Revised identifier.");
     let receipt = app
         .dispatch(
             &principal,
@@ -919,74 +864,36 @@ fn mixed_memory_ids_update_read_reload_and_forget_without_renaming() {
             &json!({"binding": binding, "payload": update}),
         )
         .unwrap();
-    assert_eq!(receipt["id"], legacy_id);
+    assert_eq!(receipt["id"], first_id);
     assert_eq!(receipt["revision"], 2);
     let stale = app.store.put(
         &bound,
-        &operator_put("legacy-stale", "legacy.topic", 0, "Unexpected duplicate."),
+        &operator_put("first-stale", "first.topic", 0, "Unexpected duplicate."),
         true,
         None,
     );
     assert_eq!(stale.unwrap_err().code, "revision_conflict");
 
-    // Both ID forms also travel through the historical staged mutation
-    // schema and an atomic schema-2 journal entry.
-    let operation = json!("mixed-id-batch");
-    let fingerprint = digest(&operation);
-    let mut transaction = Transaction::new(
-        Arc::clone(&app.store),
-        &bound,
-        &Options {
-            writable: true,
-            operation: Some(&operation),
-            fingerprint: Some(&fingerprint),
-            manual: true,
-        },
-    )
-    .unwrap();
-    for (topic, id, revision) in [
-        ("legacy.topic", &legacy_id, 2),
-        ("short.topic", &short_id, 1),
-    ] {
-        let request = operator_put("unused", topic, revision, "Batch revised identifier.");
-        let pending = transaction.call("put", &stage_payload(request)).unwrap();
-        assert_eq!(pending["status"], "pending");
-        assert_eq!(pending["ref"], json!({"id": id, "revision": revision + 1}));
+    for (topic, id, revision) in [("first.topic", &first_id, 2), ("short.topic", &short_id, 1)] {
+        let request = operator_put(
+            &format!("update-{id}"),
+            topic,
+            revision,
+            "Batch revised identifier.",
+        );
+        let receipt = app.store.put(&bound, &request, true, None).unwrap();
+        assert_eq!(receipt["id"], *id);
+        assert_eq!(receipt["revision"], revision + 1);
     }
-    let batch = transaction.finalize().unwrap();
-    assert_eq!(batch["status"], "committed");
-    assert_eq!(
-        batch["mutations"],
-        json!([
-            {"id": legacy_id, "revision": 3, "state": "active"},
-            {"id": short_id, "revision": 2, "state": "active"},
-        ])
-    );
-    drop(transaction);
     drop(app);
-
-    // Reload a genuinely mixed schema-1/schema-2 journal from disk.
     let (app, principal, binding) = test_app(dir.path());
-    assert_eq!(app.store.private, app.store.root.join(".matrix"));
-    assert!(!dir.path().join(".zion").exists());
-    assert_eq!(
-        std::fs::read(dir.path().join(".gitignore")).unwrap(),
-        b".matrix/\n*.tmp\n"
-    );
-    assert_eq!(
-        app.store.execution_receipt(&bound, &operation).unwrap(),
-        batch
-    );
-    assert_eq!(std::fs::read(&legacy_path).unwrap(), legacy_bytes);
+    assert_eq!(std::fs::read(&first_path).unwrap(), first_bytes);
     let projections = fs::listing(&dir.path().join("memories"), ".md").unwrap();
     assert_eq!(projections.len(), 2);
-    assert!(projections.contains(&legacy_projection));
+    assert!(projections.contains(&first_projection));
     assert!(projections.contains(&dir.path().join("memories").join(format!("{short_id}.md"))));
 
-    for (topic, id, revision) in [
-        ("legacy.topic", &legacy_id, 3),
-        ("short.topic", &short_id, 2),
-    ] {
+    for (topic, id, revision) in [("first.topic", &first_id, 3), ("short.topic", &short_id, 2)] {
         assert_eq!(
             app.store
                 .current_body(&bound, &json!({"scope": "project", "topic": topic}))
@@ -997,8 +904,8 @@ fn mixed_memory_ids_update_read_reload_and_forget_without_renaming() {
         assert_eq!(got["isError"], false, "{got}");
         assert_eq!(got["structuredContent"]["id"], *id);
         assert_eq!(got["structuredContent"]["revision"], revision);
-        for scheme in ["zion", "matrix"] {
-            let uri = format!("{scheme}://memory/{id}");
+        {
+            let uri = format!("zion://memory/{id}");
             let (status, resource) = rpc(
                 &app,
                 &principal,
@@ -1028,7 +935,7 @@ fn mixed_memory_ids_update_read_reload_and_forget_without_renaming() {
         assert!(error.message.contains("without @revision"));
     }
 
-    let refs = json!([{"id": legacy_id, "revision": 3}, {"id": short_id, "revision": 2}]);
+    let refs = json!([{"id": first_id, "revision": 3}, {"id": short_id, "revision": 2}]);
     let read = app
         .dispatch(
             &principal,
@@ -1071,7 +978,7 @@ fn mixed_memory_ids_update_read_reload_and_forget_without_renaming() {
             id
         );
     }
-    let ids = json!([legacy_id, short_id]);
+    let ids = json!([first_id, short_id]);
     let batch = mcp_tool(
         &app,
         &principal,
@@ -1117,7 +1024,7 @@ fn mixed_memory_ids_update_read_reload_and_forget_without_renaming() {
         context["text"]
             .as_str()
             .unwrap()
-            .contains(&format!("[{legacy_id}@3]"))
+            .contains(&format!("[{first_id}@3]"))
     );
     assert!(
         context["text"]
@@ -1127,7 +1034,7 @@ fn mixed_memory_ids_update_read_reload_and_forget_without_renaming() {
     );
     assert!(context["request_id"].as_str().unwrap().starts_with("req-"));
 
-    for (id, revision) in [(&legacy_id, 3), (&short_id, 2)] {
+    for (id, revision) in [(&first_id, 3), (&short_id, 2)] {
         let forgotten = mcp_tool(
             &app,
             &principal,
@@ -1164,14 +1071,14 @@ fn mixed_memory_ids_update_read_reload_and_forget_without_renaming() {
     let store = Store::open(dir.path()).unwrap();
     let locked = store.lock().unwrap();
     assert_eq!(locked.state.records.len(), 2);
-    for (id, revision) in [(&legacy_id, 4), (&short_id, 3)] {
+    for (id, revision) in [(&first_id, 4), (&short_id, 3)] {
         assert_eq!(locked.state.records[id]["state"], "forgotten");
         assert_eq!(locked.state.records[id]["revision"], revision);
     }
 }
 
 #[test]
-fn short_id_collisions_probe_past_visible_and_hidden_records_in_staged_writes() {
+fn short_id_collisions_probe_past_visible_and_hidden_records() {
     let dir = TempRoot::new("short-id-collisions");
     let (app, principal, binding) = test_app(dir.path());
     let bound = principal.bind(Some(&binding)).unwrap();
@@ -1191,44 +1098,31 @@ fn short_id_collisions_probe_past_visible_and_hidden_records_in_staged_writes() 
     other_owner["owner"] = "different-owner".into();
     seed_record(&app.store, &other_owner, topic, &two);
 
-    let operation = json!("collision-batch");
-    let fingerprint = digest(&operation);
-    let mut transaction = Transaction::new(
-        Arc::clone(&app.store),
-        &bound,
-        &Options {
-            writable: true,
-            operation: Some(&operation),
-            fingerprint: Some(&fingerprint),
-            manual: true,
-        },
-    )
-    .unwrap();
-    let pending = transaction
-        .call(
-            "put",
-            &stage_payload(operator_put("unused", topic, 0, "Salted identifier.")),
+    let receipt = app
+        .store
+        .put(
+            &bound,
+            &operator_put("collision-create", topic, 0, "Salted identifier."),
+            true,
+            None,
         )
         .unwrap();
-    assert_eq!(pending["ref"], json!({"id": three, "revision": 1}));
-    let read = transaction
-        .call(
+    assert_eq!(receipt["id"], three);
+    let read = app
+        .dispatch(
+            &principal,
             "read",
-            &json!({
-                "refs": [
-                    {"id": one, "revision": 1},
-                    {"id": two, "revision": 1},
-                    {"id": three, "revision": 1},
-                ],
-            }),
+            &json!({"binding": binding, "payload": {"refs": [
+                {"id": one, "revision": 1}, {"id": two, "revision": 1}, {"id": three, "revision": 1}
+            ]}}),
         )
         .unwrap();
     assert_eq!(read["items"][0]["status"], "unavailable");
     assert_eq!(read["items"][1]["status"], "unavailable");
-    assert_eq!(read["items"][2]["record"]["ref"], pending["ref"]);
-    let committed = transaction.finalize().unwrap();
-    assert_eq!(committed["mutations"][0]["id"], three);
-    drop(transaction);
+    assert_eq!(
+        read["items"][2]["record"]["ref"],
+        json!({"id": three, "revision": 1})
+    );
 
     // The same probe sequence is used by ordinary writes and learning's
     // body lookup, so revisions neither duplicate nor overwrite records.
@@ -1364,11 +1258,7 @@ fn mcp_overflow_is_bounded_and_revalidates_revisions_and_scope() {
         serde_json::from_str::<Value>(reply["result"]["contents"][0]["text"].as_str().unwrap())
             .unwrap()
     };
-    let full = |uri: &str| {
-        let result = read_full(uri);
-        assert_eq!(result, read_full(&legacy_resource_uri(uri)));
-        result
-    };
+    let full = read_full;
     let batch_value = full(&batch);
     assert!(canonical(&batch_value).len() > 65_536);
     let rows = batch_value["structuredContent"]["items"]
@@ -1397,20 +1287,20 @@ fn mcp_overflow_is_bounded_and_revalidates_revisions_and_scope() {
     let mut different = principal.clone();
     different.provider = "codex".into();
     let direct_uri = format!("zion://memory/{}", ids[0].as_str().unwrap());
-    let legacy_direct = legacy_resource_uri(&direct_uri);
-    let legacy_batch = legacy_resource_uri(&batch);
-    for uri in [&direct_uri, &legacy_direct] {
-        assert_eq!(read(uri, &different, &binding).0, 200);
-        assert_eq!(read(&format!("{uri}?extra"), &different, &binding).0, 400);
-    }
-    for uri in [&batch, &legacy_batch] {
-        assert_eq!(read(uri, &different, &binding).0, 404);
+    assert_eq!(read(&direct_uri, &different, &binding).0, 200);
+    assert_eq!(
+        read(&format!("{direct_uri}?extra"), &different, &binding).0,
+        400
+    );
+    assert_eq!(read(&batch, &different, &binding).0, 404);
+    for uri in [&direct_uri, &batch] {
+        let obsolete = uri.replacen("zion://", "matrix://", 1);
+        assert_eq!(read(&obsolete, &principal, &binding).0, 400);
     }
     // Never return the cached bytes when the writer cannot be checked.
     {
         let _held = app.store.lock().unwrap();
         assert_eq!(read(&batch, &principal, &binding).0, 429);
-        assert_eq!(read(&legacy_batch, &principal, &binding).0, 429);
     }
     assert_eq!(read(&batch, &principal, &binding).0, 200);
     let mut other_session = binding.clone();
@@ -1423,14 +1313,9 @@ fn mcp_overflow_is_bounded_and_revalidates_revisions_and_scope() {
     outside["project"] = "foreign".into();
     let mut foreign = principal.clone();
     foreign.projects = vec!["foreign".into()];
-    for uri in [&direct_uri, &legacy_direct] {
-        assert_eq!(read(uri, &foreign, &outside).0, 404);
-    }
-    assert_eq!(read(&legacy_batch, &principal, &other_session).0, 404);
-    assert_eq!(read(&legacy_batch, &reduced_grant, &binding).0, 404);
-    assert_eq!(read(&legacy_batch, &foreign, &outside).0, 404);
+    assert_eq!(read(&direct_uri, &foreign, &outside).0, 404);
     assert_eq!(mcp_request(&app, &principal,
-        &HeaderMap(vec![("X-Matrix-Binding".into(), canonical_string(&outside))]),
+        &HeaderMap(vec![("X-Zion-Binding".into(), canonical_string(&outside))]),
         &json!({"jsonrpc": "2.0", "id": 1, "method": "resources/read", "params": {"uri": batch}})
     ).err().unwrap().status, 403);
 
@@ -1448,7 +1333,6 @@ fn mcp_overflow_is_bounded_and_revalidates_revisions_and_scope() {
     );
     for uri in [&batch, &single, &search, &browse] {
         assert_eq!(read(uri, &principal, &binding).0, 404);
-        assert_eq!(read(&legacy_resource_uri(uri), &principal, &binding).0, 404);
     }
 
     let fresh_link = link(call(
@@ -1468,15 +1352,9 @@ fn mcp_overflow_is_bounded_and_revalidates_revisions_and_scope() {
     );
     for uri in [&fresh_link, &fresh_search, &direct_uri] {
         assert_eq!(read(uri, &principal, &binding).0, 404);
-        assert_eq!(read(&legacy_resource_uri(uri), &principal, &binding).0, 404);
     }
     assert_eq!(
-        read(
-            "matrix://memory/00000000000000000000000000000000",
-            &principal,
-            &binding
-        )
-        .1,
+        read("zion://memory/mem-00000000", &principal, &binding).1,
         read(&direct_uri, &principal, &binding).1
     );
 }
@@ -1523,9 +1401,7 @@ fn memory_resources_and_overflow_respect_candidate_and_expiry_filters() {
     let candidate_uri = format!("zion://memory/{}", candidate.as_str().unwrap());
     let expiring_uri = format!("zion://memory/{}", expiring.as_str().unwrap());
     assert_eq!(read(&candidate_uri).0, 404);
-    assert_eq!(read(&legacy_resource_uri(&candidate_uri)).0, 404);
     assert_eq!(read(&expiring_uri).0, 200);
-    assert_eq!(read(&legacy_resource_uri(&expiring_uri)).0, 200);
     let (status, result) = rpc(
         &app,
         &principal,
@@ -1538,15 +1414,12 @@ fn memory_resources_and_overflow_respect_candidate_and_expiry_filters() {
     assert_eq!(status, 200);
     let uri = result["result"]["content"][0]["uri"].as_str().unwrap();
     assert_eq!(read(uri).0, 200);
-    assert_eq!(read(&legacy_resource_uri(uri)).0, 200);
 
     // Wait only for the record's expiry, not the overflow store's TTL.
     let wait = (expires - crate::model::instant_now()).max(0) as u64;
     std::thread::sleep(Duration::from_micros(wait + 20_000));
     assert_eq!(read(&expiring_uri).0, 404);
-    assert_eq!(read(&legacy_resource_uri(&expiring_uri)).0, 404);
     assert_eq!(read(uri).0, 404);
-    assert_eq!(read(&legacy_resource_uri(uri)).0, 404);
     let (status, result) = rpc(
         &app,
         &principal,
@@ -1570,7 +1443,7 @@ fn memory_resources_and_overflow_respect_candidate_and_expiry_filters() {
 fn mcp_argument_refusals_are_tool_errors_with_actionable_hints() {
     let dir = TempRoot::new("mcp-arguments");
     let (app, principal, binding) = test_app(dir.path());
-    let bare = "a".repeat(32);
+    let bare = "mem-aaaaaaaa";
     let decorated = format!("{bare}@2");
     for (name, args, hint) in [
         ("memory_get", json!({}), "exactly one"),
@@ -1585,7 +1458,7 @@ fn mcp_argument_refusals_are_tool_errors_with_actionable_hints() {
             json!({"ids": [bare, decorated]}),
             "without @revision",
         ),
-        ("memory_get", json!({"id": "invalid"}), "32-hex"),
+        ("memory_get", json!({"id": "invalid"}), "mem-<8>"),
         (
             "memory_get",
             json!({"id": bare, "maxBytes": 511}),
@@ -1641,86 +1514,65 @@ fn mcp_argument_refusals_are_tool_errors_with_actionable_hints() {
 }
 
 #[test]
-fn early_legacy_handshake_falls_back_and_explicit_calls_are_text_only() {
-    let dir = TempRoot::new("mcp-old-client");
+fn mcp_handshake_profiles_use_structured_results_and_reject_old_headers() {
+    let dir = TempRoot::new("mcp-client");
     let (app, principal, binding) = test_app(dir.path());
     let body = "Long memory evidence. ".repeat(500);
-    let (status, put) = rpc(
+    let put = mcp_tool(
         &app,
         &principal,
         &binding,
-        "tools/call",
+        "memory_put",
         json!({
-            "name": "memory_put", "arguments": {
-                "topic": "legacy.record", "scope": "project", "kind": "fact",
-                "title": "Legacy record", "body": body, "expected_revision": 0,
-                "sources": [{"event": "operator", "quote": "Long memory evidence."}],
-            }
+            "topic": "protocol.record", "scope": "project", "kind": "fact",
+            "title": "Protocol record", "body": body, "expected_revision": 0,
+            "sources": [{"event": "operator", "quote": "Long memory evidence."}],
         }),
     );
-    assert_eq!(status, 200);
-    let id = &put["result"]["structuredContent"]["id"];
-    assert!(id.is_string());
+    let id = &put["structuredContent"]["id"];
+    assert!(model::is_memory_id(id.as_str().unwrap()));
     for version in ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"] {
         let headers = HeaderMap(vec![
-            ("X-Matrix-Binding".into(), canonical_string(&binding)),
+            ("X-Zion-Binding".into(), canonical_string(&binding)),
             ("Mcp-Protocol-Version".into(), version.into()),
         ]);
-        let early = version < "2025-06-18";
         let request = |method, params| {
-            let Answer::Json(200, reply) = mcp_request(
+            mcp_request(
                 &app,
                 &principal,
                 &headers,
                 &json!({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}),
             )
-            .unwrap() else {
-                panic!("expected 200 JSON-RPC result")
-            };
-            reply["result"].clone()
+            .unwrap()
         };
-        let init = request("initialize", json!({"protocolVersion": version}));
-        assert_eq!(init["serverInfo"]["name"], "zion-memory");
-        assert_eq!(
-            init["protocolVersion"],
-            if early { "2025-11-25" } else { version }
-        );
-        let get = request(
+        if version < "2025-06-18" {
+            let Answer::Json(400, reply) = request("ping", json!({})) else {
+                panic!("old protocol accepted")
+            };
+            assert_eq!(reply["error"]["code"], -32022);
+            continue;
+        }
+        let Answer::Json(200, init) = request("initialize", json!({"protocolVersion": version}))
+        else {
+            panic!("initialize failed")
+        };
+        assert_eq!(init["result"]["serverInfo"]["name"], "zion-memory");
+        assert_eq!(init["result"]["protocolVersion"], version);
+        let Answer::Json(200, get) = request(
             "tools/call",
             json!({"name": "memory_get", "arguments": {"id": id}}),
-        );
-        assert_eq!(get["isError"], false, "{get}");
-        assert_eq!(get.get("structuredContent").is_none(), early);
-        let text: Value =
-            serde_json::from_str(get["content"][0]["text"].as_str().unwrap()).unwrap();
-        assert_eq!(text["id"], *id);
-        assert!(canonical(&get).len() <= 65_536);
-        let small = request(
+        ) else {
+            panic!("get failed")
+        };
+        assert_eq!(get["result"]["structuredContent"]["id"], *id);
+        assert!(canonical(&get["result"]).len() <= 65_536);
+        let Answer::Json(200, small) = request(
             "tools/call",
             json!({"name": "memory_get", "arguments": {"id": id, "maxBytes": 512}}),
-        );
-        if early {
-            assert!(small.get("structuredContent").is_none());
-            assert_eq!(small["isError"], true);
-            assert_eq!(small["content"][0]["type"], "text");
-            assert!(
-                small["content"][0]["text"]
-                    .as_str()
-                    .unwrap()
-                    .contains("inline limit")
-            );
-            let batch = request(
-                "tools/call",
-                json!({"name": "memory_get", "arguments": {"ids": vec![id; 16]}}),
-            );
-            assert!(batch.get("structuredContent").is_none());
-            assert_eq!(batch["isError"], true);
-            assert_eq!(batch["content"][0]["type"], "text");
-            assert!(canonical(&batch).len() <= 65_536);
-        } else {
-            assert_eq!(small["isError"], false);
-            assert_eq!(small["content"][0]["type"], "resource_link");
-        }
+        ) else {
+            panic!("overflow failed")
+        };
+        assert_eq!(small["result"]["content"][0]["type"], "resource_link");
     }
 }
 
@@ -1731,7 +1583,7 @@ fn mcp_trace_and_metrics_use_closed_dimensions() {
     let query = "only-the-request-contains-this-marker";
     let trace = "00-0123456789abcdef0123456789abcdef-0123456789abcdef-01";
     let headers = HeaderMap(vec![
-        ("X-Matrix-Binding".into(), canonical_string(&binding)),
+        ("X-Zion-Binding".into(), canonical_string(&binding)),
         ("Mcp-Protocol-Version".into(), mcp::VERSION.into()),
         ("Mcp-Method".into(), "tools/call".into()),
         ("Mcp-Name".into(), "memory_search".into()),

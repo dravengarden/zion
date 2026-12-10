@@ -30,7 +30,7 @@ Keep isolated variants separately enrolled. Share scope only where the
 same owner and bound scope authorize it, never by provider-family name.
 
 - Verified-by: `test:crates/zion/src/model/principal.rs::every_enrolled_provider_is_its_own_principal`
-- Verified-by: `test:crates/zion/src/cli.rs::initialize_uses_zion_by_default_and_excludes_both_private_paths`
+- Verified-by: `test:crates/zion/src/cli.rs::initialize_uses_only_zion_private_state`
 
 ### req-3m8g5v: Resolve a trusted session binding
 
@@ -67,9 +67,10 @@ provider and task are single scopes, not intersections with project
 or runtime. A task ID must therefore denote the intended session
 unambiguously. Operator privilege does not expand a scoped read or write
 to another owner or mismatched scope. Filter before ranking and never
-expose hidden record contents.
+expose hidden record contents. The offline ID migration preserves the
+owner and scope of every revision; translated IDs cannot expand grants.
 
-- Verified-by: `test:crates/zion/src/service/transport/tests.rs::short_id_collisions_probe_past_visible_and_hidden_records_in_staged_writes`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::short_id_collisions_probe_past_visible_and_hidden_records`
 - Verified-by: `test:crates/zion/src/service/transport/tests.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
 - Verified-by: `check:blackbox`
 
@@ -87,7 +88,7 @@ and forget can address a visible record irrespective of its recall state.
 Restoring a forgotten record needs explicit operator authorization.
 
 - Verified-by: `test:crates/zion/src/service/transport/tests.rs::memory_resources_and_overflow_respect_candidate_and_expiry_filters`
-- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::typed_memory_ids_update_read_reload_and_forget`
 - Verified-by: `check:read-validity`
 - Verified-by: `check:blackbox`
 
@@ -110,7 +111,7 @@ scopes. Do not trust a caller's proposed evidence role or provenance.
 A resource alias cannot grant extra visibility. Private overflow results
 are keyed by resolved binding, project grants and operator flag; recheck
 disclosed records under the writer lock on read. Signed snapshots and
-cursors are bound to the resolved binding and journal/stage version and
+cursors are bound to the resolved binding and journal sequence and
 do not bypass current eligibility. See the
 [resource contract](mcp-surface.md) and [paging contract](http-api.md).
 

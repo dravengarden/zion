@@ -4,23 +4,25 @@ Zion owns authorization and memory; public Blitz MCP v2 supplies the wire
 profile, discovery, catalog and resource policies. See
 [HTTP and transport](http-api.md), [identifiers](identifiers.md),
 [access](access.md) and [learning](learning.md). Retired execution
-interfaces and retained SDK/receipt compatibility are specified by the
+interfaces and scoped merge receipts are specified by the
 HTTP contract. Refresh discovery caches when rolling forward from a
 retired catalog.
 
 ## Protocol and discovery
 
-### req-p7g4y2: JSON-RPC and legacy negotiation
+### req-p7g4y2: JSON-RPC and handshake profiles
 
 Accept single JSON-RPC 2.0 objects with string method, string/integer ID
 and object params/metadata when present. Notifications omit ID and use
 `notifications/*`; cancellation names a request ID but cannot undo a write.
-Legacy `initialize` negotiates `2025-11-25` or `2025-06-18`; other requested
-handshake versions fall back to `2025-11-25`. Legacy calls need no modern
-per-request metadata.
+The supported MCP handshake `initialize` negotiates `2025-11-25` or
+`2025-06-18`; other requested
+handshake versions may negotiate `2025-11-25`. Explicit HTTP protocol
+headers for other versions are refused. Handshake calls need no discovery
+profile metadata; these are MCP standards, not old Zion product aliases.
 
 - Verified-by: `test:crates/zion/src/mcp.rs::protocol_and_resource_errors_are_actionable_without_rejected_values`
-- Verified-by: `test:crates/zion/src/service/transport/tests.rs::early_legacy_handshake_falls_back_and_explicit_calls_are_text_only`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mcp_handshake_profiles_use_structured_results_and_reject_old_headers`
 - Verified-by: `check:blackbox`
 
 ### req-3r6n9c: Modern discovery and routing
@@ -32,7 +34,7 @@ Use `server/discover` and profile `2026-07-28` with per-request
 unsupported explicit versions and inconsistent routing. Advertise only
 the modern version in discovery. Modern results include
 `resultType: "complete"` and `_meta["io.modelcontextprotocol/serverInfo"]`;
-legacy results omit these fields.
+handshake-profile results omit these fields.
 
 - Verified-by: `test:crates/zion/src/mcp.rs::protocol_and_resource_errors_are_actionable_without_rejected_values`
 - Verified-by: `check:blackbox`
@@ -40,7 +42,7 @@ legacy results omit these fields.
 ### req-k8v4t2: One closed catalog
 
 Advertise `serverInfo.name: "zion-memory"`, tools/resources capabilities.
-Both eras support `ping`, `tools/list`, `tools/call`, `resources/list`,
+Both profiles support `ping`, `tools/list`, `tools/call`, `resources/list`,
 `resources/templates/list`, `resources/read`. Discovery uses SEP-2549
 `ttlMs: 300000`, `cacheScope: "private"`; lists reject non-null cursors.
 `resources/list` is empty; the sole template is `zion://memory/{id}`.
@@ -82,7 +84,7 @@ Both carry `requestId`; the underlying MCP page budget is 64 KiB.
 
 ### req-7g2t9k: Get by bare ID
 
-`memory_get` accepts exactly one bare `id` or `ids` (1–16), either ID form.
+`memory_get` accepts exactly one bare `id` or `ids` (1–16), typed memory IDs only.
 Return current records/evidence; compare revisions, never append
 `@revision`. Preserve batch order: `{status: "ok", record}` or identical
 `{status: "unavailable", id}` for missing, hidden, candidate, expired or
@@ -138,7 +140,7 @@ for the key and bound binding/request for the fingerprint. Retry identical
 binding/arguments after uncertainty. Refuse changed payloads under reused
 identity; repeats preserve ID/revision/state/sequence. Samples are separate.
 
-- Verified-by: `test:crates/zion/src/service/transport/tests.rs::http_binding_header_aliases_and_conflicts`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::http_requires_zion_route_and_binding`
 - Verified-by: `test:crates/zion/src/service/transport/tests.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
 - Verified-by: `check:blackbox`
 
@@ -158,21 +160,21 @@ revisions. Prior Git history remains.
 
 Search/get `maxBytes`: inclusive integer 512–65,536 bytes for successful
 inline tool results (text, structured content, modern metadata, not RPC
-envelope). Defaults: search 16,384, get 65,536; legacy replies no larger.
+envelope). Defaults: search 16,384, get 65,536; handshake replies no larger.
 Oversize bounded results return `zion://overflow/...` resource_link and
 `{overflow: true, sizeBytes}`. Store the full serialized result, including
 cursor/batch items, at most 1 MiB; refuse oversize, never dangling links.
-Explicit HTTP `Mcp-Protocol-Version` headers `2024-11-05` or `2025-03-26`
-select text only: oversize gets a text refusal, not an overflow link.
+Unsupported explicit protocol headers (including `2024-11-05` and
+`2025-03-26`) are refused. Supported profiles return structured results.
 
 - Verified-by: `test:crates/zion/src/service/transport/tests.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
-- Verified-by: `test:crates/zion/src/service/transport/tests.rs::early_legacy_handshake_falls_back_and_explicit_calls_are_text_only`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mcp_handshake_profiles_use_structured_results_and_reject_old_headers`
 
-### req-b7m4q8: Scoped resources and URI aliases
+### req-b7m4q8: Scoped resources and URI identity
 
 `resources/read` on `zion://memory/{id}` uses bare IDs and get eligibility.
-Accept `matrix://memory/{id}` and `matrix://overflow/...` with the same
-scope/revision checks. Echo requested URI.
+The only resource schemes are the Zion memory and overflow roots.
+Refuse old product schemes, and echo the requested current URI.
 
 - Verified-by: `test:crates/zion/src/service/transport/tests.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
 - Verified-by: `test:crates/zion/src/service/transport/tests.rs::memory_resources_and_overflow_respect_candidate_and_expiry_filters`
@@ -210,6 +212,8 @@ busy lock returns a retryable refusal. Mutable resources return
 Validate SEP-414 trace context in `params._meta` before dispatch. Record
 closed method/tool/outcome labels, timing, binding digest and presence
 of trace context, not queries, arguments, URIs, bodies, trace IDs, baggage
-or citations. Existing recall/storage metrics remain separate.
+or citations. Existing recall/storage metrics remain separate. Measure
+only current operations and dimensions; the report schema is
+`zion.performance-report/v1`, excluding retired execution metrics.
 
 - Verified-by: `test:crates/zion/src/service/transport/tests.rs::mcp_trace_and_metrics_use_closed_dimensions`

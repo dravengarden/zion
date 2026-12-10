@@ -1,6 +1,8 @@
 # ADR-004: Retain Matrix compatibility aliases
 
-Status: accepted.
+Status: superseded by [ADR-007](adr-007-no-backward-compatibility.md).
+
+This record describes the former decision, not a current product contract.
 
 ## Context
 

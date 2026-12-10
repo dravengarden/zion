@@ -34,17 +34,13 @@
           # fails the build instead of silently falling back to defaults.
           JEMALLOC_SYS_WITH_MALLOC_CONF =
             "abort_conf:true,background_thread:true,narenas:1,tcache:false,dirty_decay_ms:0,muzzy_decay_ms:0,retain:false,metadata_thp:disabled,thp:never";
-          # Keep existing release pins/installers that invoke bin/matrix working.
-          postInstall = ''
-            ln -s zion "$out/bin/matrix"
-          '';
+          cargoBuildFlags = [ "--bin" "zion" ];
           meta.mainProgram = "zion";
           # The pinned development shell runs the test suite.
           doCheck = false;
         };
       } // pkgs.lib.optionalAttrs pkgs.stdenv.isLinux {
         default = self.packages.${pkgs.stdenv.hostPlatform.system}.zion;
-        matrix = self.packages.${pkgs.stdenv.hostPlatform.system}.zion;
       });
       devShells = forAll (pkgs: {
         default = pkgs.mkShell {

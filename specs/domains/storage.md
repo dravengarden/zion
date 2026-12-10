@@ -17,35 +17,33 @@ The private instance root contains:
 | `journal/*.json` | Immutable, authoritative operation entries |
 | `memories/*.md` | Current record projections keyed by issued memory ID |
 | `.gitignore` | Private state exclusions |
-| `<private>/access.json`, `<private>/<provider>.json` | Grants and client configuration |
-| `<private>/observations/`, `<private>/jobs/`, `<private>/clients/` | Raw evidence, queue and client capture state |
-| `<private>/writer.lock`, `<private>/checkpoint.lock` | Instance serialization |
-| `<private>/metrics/`, `<private>/reports/`, `<private>/feedback/` | Measurement and feedback |
-| `<private>/consolidations/`, `<private>/consolidation.json`, `<private>/checkpoint*.json` | Maintenance state and receipts |
+| `.zion/access.json`, `.zion/<provider>.json` | Grants and client configuration |
+| `.zion/observations/`, `.zion/jobs/`, `.zion/clients/` | Raw evidence, queue and client capture state |
+| `.zion/writer.lock`, `.zion/checkpoint.lock` | Instance serialization |
+| `.zion/metrics/`, `.zion/reports/`, `.zion/feedback/` | Measurement and feedback |
+| `.zion/consolidations/`, `.zion/consolidation.json`, `.zion/checkpoint*.json` | Maintenance state and receipts |
 
-Initialize with storage schema 2 and API version 1; keep storage,
+Initialize with storage schema 3 and API version 1; keep storage,
 API, retrieval, extraction, and product release identities separate.
-Never overwrite existing instance configuration on init. Exclude both
-`.zion/` and `.matrix/` plus `*.tmp` in new instance ignore files.
+Never overwrite existing instance configuration on init. Exclude
+`.zion/` plus `*.tmp` in new instance ignore files.
 Do not put credentials or raw observations in checkpointed paths.
 Restore provisions private grants separately.
 
-- Verified-by: `test:crates/zion/src/cli.rs::initialize_uses_zion_by_default_and_excludes_both_private_paths`
+- Verified-by: `test:crates/zion/src/cli.rs::initialize_uses_only_zion_private_state`
 
-### req-h7r2m5: Select one private state directory
+### req-h7r2m5: Require the current private directory
 
-Use the existing `.matrix/` directory in legacy instances; otherwise use
-`.zion/`. Do not automatically move private files or rewrite the legacy
-ignore file on open. Refuse dual directories, non-directory private paths
-and symlinked private/journal/memory directories. An opened store must
-refuse new lock acquisitions if the selected private path changes.
-New private directories/files are created with modes 0700/0600;
-bounded JSON instance loads require regular nonsymlink files of at most
-2 MiB. These are local filesystem boundaries, not remote access grants.
+Use only `.zion/`. Refuse old or dual private paths, non-directories and
+symlinked private/journal/memory directories. An opened store must refuse
+new lock acquisitions if the private path becomes invalid. New private
+directories/files are created with modes 0700/0600; bounded JSON instance
+loads require regular nonsymlink files of at most 2 MiB. These are local
+filesystem boundaries, not remote access grants.
 
-- Verified-by: `test:crates/zion/src/service/transport/tests.rs::store_refuses_dual_private_directories_without_switching_locks`
-- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
-- Verified-by: `test:crates/zion/src/cli.rs::initialize_uses_zion_by_default_and_excludes_both_private_paths`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::store_requires_current_private_directory`
+- Verified-by: `test:crates/zion/tests/instance_migration.rs::migrate_historical_base_fixture_and_repeat`
+- Verified-by: `test:crates/zion/src/cli.rs::initialize_uses_only_zion_private_state`
 
 ## Journal, revisions and replay
 
@@ -56,25 +54,26 @@ kind (fact, preference, procedure, decision or pitfall), title, Markdown
 body, sources, state (active, candidate or forgotten), creation/update
 timestamps, nullable expiry and write policy. Forgetting and merging add
 their respective revocation or survivor metadata. Maintain revisions of
-the same identity, including legacy IDs. Projection files wrap canonical
+the same typed identity. Projection files wrap canonical
 JSON metadata (without body) in `---` delimiters followed by the Markdown
 body; they are not an alternate import or write interface.
 
-- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::typed_memory_ids_update_read_reload_and_forget`
 - Verified-by: `check:blackbox`
 
-### req-p6n9w3: Retain both journal entry formats
+### req-p6n9w3: One current journal entry format
 
 Journal filenames use a zero-padded 12-digit sequence, hyphen, full
-64-hex operation key and `.json`. Each entry contains schema, key,
-fingerprint and receipt. Schema 1 carries one `record`; its receipt
-contains ID, revision, state and sequence. Schema 2 carries binding and
-up to eight `records`; its committed receipt contains operation, sequence
-and mutation ID/revision/state refs. Direct put/forget use schema 1 even
-in schema-2 instances; batch writes (including merge) require schema 2.
-Read both formats in sequence without rewriting older entries.
+64-hex operation key and `.json`. Every schema-3 entry contains schema,
+key, fingerprint, a `records` array of up to eight revisions, and receipt.
+A direct put/forget carries one record and a receipt with ID, revision,
+state and sequence. A scoped atomic merge carries a binding and a committed
+receipt with operation, sequence and mutation refs. Imported historical
+no-op receipts may have an empty records array with an empty scoped receipt.
+Replay uses only this format; conversion of older schemas is offline.
 
-- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
+- Verified-by: `test:crates/zion/tests/instance_migration.rs::migration_rewrites_many_ids_batches_and_private_references_without_losing_visibility`
+- Verified-by: `check:blackbox`
 
 ### req-x2g7k4: Reject invalid journal replay
 
@@ -82,10 +81,14 @@ Load committed non-dot JSON files in filename order; skip temporary
 dot-prefixed files. Validate filename shape, contiguous sequence, entry
 schema, operation key agreement, batch bound, unique IDs per entry,
 record schema, ID, body/state and consecutive revisions (start at 1).
-Refuse repeated operation keys and a batch under a schema-1 manifest.
+Refuse repeated operation keys, old entry/manifest schemas and receipts
+that do not match the records and sequence.
 Validate an entire new batch before publishing any of its records.
 Malformed or unsupported journal entries refuse replay, rather than
 silently choosing a different authority.
+
+- Verified-by: `test:crates/zion/tests/instance_migration.rs::migration_refuses_dirty_live_and_corrupt_instances`
+- Verified-by: `check:blackbox`
 
 ### req-r5w8c2: Serialize and durably commit operations
 
@@ -112,7 +115,7 @@ Preserve the nonmanual stale-candidate recovery exception in the
 [MCP write contract](mcp-surface.md). The journal records resulting
 revisions, not a separate expected-revision field.
 
-- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::typed_memory_ids_update_read_reload_and_forget`
 - Verified-by: `check:blackbox`
 
 ### req-g9c2t7: Forget with a durable tombstone
@@ -127,49 +130,39 @@ Merge uses a separate `merged_into` retirement without revoking its
 sources. Prior Git history remains; physical erasure requires a separately
 authorized history and backup purge.
 
-- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::typed_memory_ids_update_read_reload_and_forget`
 - Verified-by: `check:blackbox`
 
-## Historical staged transactions
+## Atomic merge and receipts
 
-The retained transaction layer is a storage-compatibility mechanism, not
-a public program-execution endpoint (see
-[ADR-003](../decisions/adr-003-retire-codeact.md)).
+### req-y4n6h8: Commit bounded merges together
 
-### req-y4n6h8: Stage bounded mutations on scoped snapshots
+Validate the survivor and up to seven distinct members in the same scope
+under the refreshed writer lock, including optimistic revisions and
+evidence. Publish the entire set of revisions in one schema-3 entry and
+project after the commit point. No guest execution or staged write API.
 
-A transaction shares immutable record revisions from a refreshed journal
-sequence; it does not copy the complete corpus. Include visible records and
-same-owner forgotten records for internal source-revocation checks. Retain
-only hidden short IDs for writable collision probing. Staged puts/forgets
-use the common validation, expose pending refs, and change the local
-snapshot stage. Allow at most eight mutations, at most one per record.
-A successful schema-2 finalization writes a single batch receipt.
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::operator_merge_refuses_candidate_members`
+- Verified-by: `check:blackbox`
 
-- Verified-by: `test:crates/zion/src/transaction.rs::snapshot_shares_records_past_the_former_bounds`
-- Verified-by: `test:crates/zion/src/transaction.rs::snapshot_keeps_visible_and_forgotten_records`
-- Verified-by: `test:crates/zion/src/service/transport/tests.rs::short_id_collisions_probe_past_visible_and_hidden_records_in_staged_writes`
-- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
+### req-t8k5q3: Refuse partial or stale mutations
 
-### req-t8k5q3: Revalidate before finalization
+Every mutation validates scope, revision, current evidence and applicable
+state under the writer lock before appending. A refused merge leaves the
+journal sequence and all records unchanged. Repeat an identical committed
+operation by its fingerprint, not by replaying its writes.
 
-No commit from a failed, closed or cancelled transaction. Read-only views
-cannot stage mutations. On finalization refresh under the writer lock;
-resolve a matching prior receipt first for writable transactions, then
-refuse if the initial journal sequence changed. Recheck disclosed
-references for scope, revision and current recall eligibility, including
-expiry and forgetting even for read-only snapshots. Reapply staged
-requests under the lock so retention/evidence changes cannot invalidate
-an unchecked commit. A refusal must not publish a partial batch.
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::operator_merge_refuses_candidate_members`
+- Verified-by: `check:blackbox`
 
-### req-n6r4x8: Resolve historical batch receipts
+### req-n6r4x8: Resolve scoped batch receipts
 
 `/v1/receipt` accepts an operation identity and looks up the owner/provider
-operation key. Return the committed schema-2 receipt only when its stored
-binding equals the resolved binding. Otherwise return status unknown,
-including for schema-1 entries. Preserve receipts after reopening.
+operation key. Return a committed scoped receipt only when its stored
+binding equals the resolved binding. Otherwise return status unknown.
+Migration preserves prior receipts as data, not a historical reader.
 
-- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
+- Verified-by: `test:crates/zion/tests/instance_migration.rs::migration_rewrites_many_ids_batches_and_private_references_without_losing_visibility`
 - Verified-by: `check:blackbox`
 
 ## Checkpoints and migrations
@@ -199,25 +192,29 @@ checkpoint/attempt receipts and metrics. Git subprocesses have a
 
 - Verified-by: `test:crates/zion/src/store/journal.rs::git_failure_keeps_the_reason_without_credentials`
 
-### req-q7m3v9: Protect schema upgrades and rollback
+### req-q7m3v9: Offline migration and rollback
 
-The historical Matrix 0.2.3 bridge kept 0.2.2 API, runtime and retrieval
-behavior while reading schemas 1 and 2, restoring batch receipts and
-repairing projections. It could not execute guest programs or append new
-batches. It was the rollback floor for that historical migration, not a
-compatible artifact shipped today. Current rollback also requires a reader
-that accepts issued short IDs.
+Stop all instance servers and workers and keep a verified pre-migration
+Git checkpoint and private backup. `zion migrate-instance --instance <path>
+[--dry-run]` requires a clean, committed instance and nonblocking writer
+and maintenance locks. Dry-run creates no directories, locks, files or
+Git changes. The migrator renames the old private directory and config
+paths, upgrades schema 1/2 entries to schema 3, rewrites issued IDs and
+references, repairs journal-derived projections, and records a private
+`.zion/migrations/legacy-id-map.json`. Preserve operation keys, fingerprints,
+scope, revision history, state, expiry, credentials and retention timestamps.
+Validate replay and before/after memory counts, revisions and visibility;
+refuse any mismatch, unknown journal projection, or unrewritable private
+state rather than discarding it. Stage replacements, preserve old bytes
+until a local Git checkpoint succeeds, and roll back on an installation
+failure. Never push. A completed migration is idempotent. Rollback across
+schemas restores the old checkpoint and matching private backup and binary,
+not the old binary against migrated bytes.
 
-For an upgrade, stop all instance servers/workers, checkpoint and verify
-restore with a compatible reader, and retain a compatible rollback pin.
-`upgrade-storage` refreshes under the writer lock and atomically sets the
-manifest's `storage_schema` to 2 only if the expected journal sequence
-matches (otherwise `revision_conflict`, 409). Do not lower the manifest or
-roll back to a schema-1-only reader after a batch is committed. Stopping
-services and validating restore are operator prerequisites, not automatic
-actions of this command.
-
-- Verified-by: `check:blackbox`
+- Verified-by: `test:crates/zion/tests/instance_migration.rs::migrate_historical_base_fixture_and_repeat`
+- Verified-by: `test:crates/zion/tests/instance_migration.rs::migration_rewrites_many_ids_batches_and_private_references_without_losing_visibility`
+- Verified-by: `test:crates/zion/tests/instance_migration.rs::migration_refuses_dirty_live_and_corrupt_instances`
+- Verified-by: `test:crates/zion/tests/instance_migration.rs::migration_rolls_back_if_checkpoint_cannot_stage_new_projection`
 
 ### req-f8p2w6: Explicit, read-only native import
 
@@ -233,7 +230,7 @@ runtime or specifying it explicitly. Preview the source and checkpoint
 before importing; the command does not implement a dry-run or automatic
 rollback.
 
-- Verified-by: `test:crates/zion/src/cli.rs::initialize_uses_zion_by_default_and_excludes_both_private_paths`
+- Verified-by: `test:crates/zion/src/cli.rs::initialize_uses_only_zion_private_state`
 - Verified-by: `check:blackbox`
 
 ### req-d6x9k3: Retain raw input privately

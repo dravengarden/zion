@@ -19,9 +19,9 @@ compaction remains the client's responsibility. Parse only the supported
 transcript shapes: Codex text messages and textual function/custom tool
 outputs, Claude user/assistant text (not non-text tool-result blocks).
 Skip unknown, nontext, empty and malformed rows, and messages containing
-either Zion or legacy Matrix recall-context headers.
+the Zion recall-context header.
 
-- Verified-by: `test:crates/zion/src/adapters.rs::transcript_capture_excludes_zion_and_legacy_context_headers`
+- Verified-by: `test:crates/zion/src/adapters.rs::transcript_capture_excludes_recalled_context`
 
 ### req-j8w2k6: Advance capture only after acknowledgement
 
@@ -246,7 +246,7 @@ request proposes a candidate result. As with automatic grouping, a candidate
 must be revised with new user or tool evidence before it may participate in
 a merge. Validate title/body, kind, state and supporting excerpts
 (including already verified sources from members); active and preference
-evidence rules still apply. Commit a schema-2 batch updating the
+evidence rules still apply. Commit a schema-3 batch updating the
 survivor and retiring others as forgotten with `merged_into`, without
 revoking their evidence. Preserve the survivor ID/scope/expiry and
 earliest creation time. Automatic merges select sources by group index,

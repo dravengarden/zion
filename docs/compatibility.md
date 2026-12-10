@@ -1,94 +1,76 @@
 ---
-description: Frozen-reference fixture provenance, regeneration and historical CodeAct research.
+description: Current Zion contract, offline migration and synthetic fixture regeneration.
 ---
 
-# Compatibility and historical runtime experiments
+# Compatibility
 
-## Current contract
+Zion leads its client contract. Matrix and native adapters follow the current
+design. [ADR-007](../specs/decisions/adr-007-no-backward-compatibility.md)
+supersedes the former compatibility-alias decision. A breaking storage change
+requires a one-shot migration, not a legacy reader at runtime.
 
-Use the [Living Specs](../specs/README.md) for compatibility requirements:
+| Contract | Current identity |
+| --- | --- |
+| Binary and Nix package | `zion` |
+| Private instance state | `.zion/` |
+| HTTP | `zion_http_v1`, `POST /v1/<action>` |
+| MCP | `zion-memory`, `POST /mcp` |
+| Binding | `X-Zion-Binding`, `ZION_SESSION_BINDING` |
+| Resource URIs | `zion://memory/<id>`, `zion://overflow/<handle>` |
+| Memory IDs | lowercase Crockford Base32 `mem-<8>` |
+| Request IDs | lowercase Crockford Base32 `req-<10>` |
+| Storage | schema 3, records-array journal |
+| Operational reports | `zion.performance-report/v1`, `zion.tool-surface/v1` |
 
-- [HTTP API and transport](../specs/domains/http-api.md) and
-  [direct MCP](../specs/domains/mcp-surface.md) — current routes, tools,
-  supported protocols and retired program endpoints.
-- [Identifier and digest compatibility](../specs/domains/identifiers.md)
-  and [storage](../specs/domains/storage.md) — mixed IDs/journals, receipts,
-  upgrade and restore.
-- [Grants](../specs/domains/access.md) and [evidence](../specs/domains/learning.md) —
-  authorization, source validation and revision policy.
-- [ADR-003](../specs/decisions/adr-003-retire-codeact.md) and
-  [ADR-004](../specs/decisions/adr-004-matrix-compatibility-aliases.md) —
-  historical CodeAct retirement and retained Matrix aliases.
+The four `memory_*` tool names are unchanged. Supported MCP handshake
+profiles and the discovery profile share the catalog; outdated product
+identities, alternate MCP routes and text-only early MCP headers are not
+supported. The runtime SDK and guest program interface are gone.
+
+Use [instance migration](operations.md#migrate-an-instance) for previous
+instances. Client configurations outside the instance and cached references
+must be refreshed as part of cutover. Do not retry a pre-migration write
+with a modified fingerprint under the same operation identity. Historical
+receipts and their hashes are preserved as data; a changed request needs
+a new operation and current revision.
+
+Canonical contracts: [HTTP](../specs/domains/http-api.md),
+[MCP](../specs/domains/mcp-surface.md), [identifiers](../specs/domains/identifiers.md),
+[storage](../specs/domains/storage.md), [grants](../specs/domains/access.md),
+[evidence](../specs/domains/learning.md).
 
 ## Synthetic frozen-reference fixture
 
-The `fixtures/blackbox` archive and transcript are synthetic test data,
-regenerated from the historical Python 0.3.16 implementation. Only the
-reference's initial runtime/machine and acceptance-project labels were
-generalized for recording; the independent Python arithmetic, canonical
-digests, journal, retrieval and evidence logic supplied the expected values.
-The scenario uses fictional owner, projects, hosts, paths and claims. The
-base is an empty legacy instance with conspicuously fake, test-only
-credentials, zeroed tar owner/time metadata and no actual memories or
-private observations. Ephemeral signed cursor/snapshot values are not kept.
+The current [Rust integration replay](../crates/zion/tests/blackbox.rs) runs
+an initialized disposable instance on loopback, with fictional identities
+and a deterministic Rust inference driver. The checked-in scenario exercises
+HTTP capture, writes, scope, evidence, retry, retrieval, forget/restore,
+merge, MCP discovery/resources/overflow, stdio parity, extraction,
+consolidation, checkpoint/restore behavior, import and refusals. It compares
+every result and durable file with the frozen current-Rust transcript.
+Generated clocks, random request and resource handles, signed tokens, local
+paths and nondeterministic measurements are normalized; IDs, operation keys,
+fingerprints, evidence and other semantic content are not. There are no
+historical-reference exceptions.
 
 ```sh
-nix develop -c cargo build --locked
-nix develop -c python tools/blackbox.py --golden fixtures/blackbox \
-  --zion target/debug/zion
+nix develop -c just blackbox
+# Explicitly re-record after an intentional, verified contract change:
+ZION_RECORD_BLACKBOX=1 nix develop -c cargo test --locked --test blackbox
 ```
 
-The gate copies the synthetic base into a temporary directory, serves the
-release binary on loopback and compares HTTP, MCP, CLI and instance file
-results. A deterministic fake extractor exercises learning and consolidation.
-It normalizes volatile dates, timings, request IDs and signed tokens and
-independently translates new memory IDs and request fingerprints using the
-[short-ID rule](../specs/domains/identifiers.md). The fixture remains fixed
-during ordinary replay.
+Recording cannot use an external instance. Inspect every changed response or
+file and update the reviewed fixture pin before ordinary verification.
 
-Intentional differences include the retired program execution mode, the
-explicit fact-evidence candidate rule, the current extraction policy's
-fingerprints, condensation/report fields, and the public Zion branding.
-`fixtures/blackbox/mcp-v2.json` contains explicit replacement responses for
-the changed MCP wire contract. The harness also checks direct/legacy HTTP
-aliases, protocol discovery, stdio parity, scope, resource bounds and invalidated
-overflow results. The harness compares unaffected evidence and journal fields
-without blanket content normalization; it has named intentional-difference
-exceptions in addition to the explicit MCP fixture. These exceptions are not
-assertions of the new values.
+The original synthetic `fixtures/blackbox/base.tar.gz` is the old empty
+instance from Git history; it is used only by migration testing, not golden
+replay. It contains fake test-only credentials and neutral archive metadata.
+The migration suite also constructs a populated journal with both old entry
+formats, collisions and linked private state.
 
-The optional live-reference mode requires the operator to supply a separate
-historical Python artifact; the retired implementation is not shipped in this
-product tree. To regenerate public fixtures use a freshly initialized,
-identity-sanitized reference with `--record`, never a copied private instance.
-Review every changed digest/ID and update the narrow hygiene allowance after
-the live comparison and golden replay pass.
+```sh
+nix develop -c cargo test --locked --test instance_migration -- --nocapture
+```
 
-## CodeAct experiments
-
-The `runtime/` and `experiments/` directories preserve historical TS/JS
-SDK and isolated-shell research tooling, not a deployed execution surface.
-The Linux development tools can build the pinned experimental runtime and
-run the synthetic probes using explicitly provided binaries and output paths.
-They are optional and not required by the static Zion server.
-
-The experiments motivated design lessons independent of the old runtime;
-current requirements are in the specs linked above:
-
-- A small typed API and bounded structured results support composition
-  without placing the full memory corpus in context.
-- Authorization precedes retrieval. Reads should use a scoped, consistent
-  snapshot, and a multi-write request needs one durable transaction boundary,
-  checked revisions and a replay receipt.
-- Typed SDK generation and guest-language compilation are not authority
-  checks. Validate calls at the broker, bound execution and output, and
-  independently verify isolation in a dedicated test environment.
-- Shell and script input should be data with explicit ownership, not
-  implicitly granted host access. Do not make a sandbox feasibility probe
-  evidence of production containment.
-- Measure cold start, warm reuse, compiler work, host/guest transfer,
-  memory footprint and end-to-end task quality separately. Preserve an
-  equal-result baseline and use synthetic inputs.
-
-See [ADR-003](../specs/decisions/adr-003-retire-codeact.md) for the accepted
-retirement decision and prerequisites for any future runtime.
+The retired execution research remains documented in
+[ADR-003](../specs/decisions/adr-003-retire-codeact.md) and Git history.

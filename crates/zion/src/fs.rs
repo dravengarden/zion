@@ -22,35 +22,28 @@ pub fn private_directory(path: &Path) -> io::Result<()> {
         .create(path)
 }
 
-/// Resolve the existing private directory without creating or migrating it.
-/// Never choose between two independent lock domains, even if one is empty.
+/// The current format uses one private state and lock domain. An old
+/// directory must be migrated offline, never opened by a runtime.
 pub(crate) fn instance_private(root: &Path) -> Result<Option<PathBuf>> {
-    fn present(path: &Path) -> Result<bool> {
-        match fs::symlink_metadata(path) {
-            Ok(meta) if meta.is_dir() => Ok(true),
-            Ok(meta) if meta.file_type().is_symlink() => Err(Refusal::new(
-                "unsafe",
-                "Instance directories must not be symlinks",
-            )),
-            Ok(_) => Err(Refusal::new(
+    let path = root.join(".zion");
+    match fs::symlink_metadata(root.join(".matrix")) {
+        Ok(_) => {
+            return Err(Refusal::new(
                 "config",
-                "Instance private path must be a directory",
-            )),
-            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
-            Err(error) => Err(error.into()),
+                "Run zion migrate-instance before opening an old instance",
+            ));
         }
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error.into()),
     }
-
-    let zion = root.join(".zion");
-    let matrix = root.join(".matrix");
-    match (present(&zion)?, present(&matrix)?) {
-        (true, true) => Err(Refusal::new(
-            "config",
-            "Both .zion/ and .matrix/ exist; an instance must have exactly one private directory",
+    match fs::symlink_metadata(&path) {
+        Ok(meta) if meta.is_dir() => Ok(Some(path)),
+        Ok(_) => Err(Refusal::new(
+            "unsafe",
+            "Instance private path must be a nonsymlink directory",
         )),
-        (true, false) => Ok(Some(zion)),
-        (false, true) => Ok(Some(matrix)),
-        (false, false) => Ok(None),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error.into()),
     }
 }
 
@@ -107,7 +100,7 @@ pub fn corrupt() -> Refusal {
     Refusal::with_status("corrupt", "Invalid instance file", 500)
 }
 
-/// What CPython's handler answers for a ValueError, KeyError or TypeError.
+/// Generic malformed request shape.
 pub fn shape() -> Refusal {
     Refusal::new("invalid", "Invalid request shape")
 }
@@ -180,9 +173,21 @@ impl FileLock {
         }
     }
 
+    /// Probe an existing lock without creating a file (including dry runs).
+    pub(crate) fn try_existing(path: &Path) -> io::Result<Option<Self>> {
+        let file = OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_NOFOLLOW)
+            .open(path)?;
+        Self::try_file(file)
+    }
+
     /// The lock, or None when another holder has it.
     pub fn try_exclusive(path: &Path) -> io::Result<Option<Self>> {
-        let file = Self::open(path)?;
+        Self::try_file(Self::open(path)?)
+    }
+
+    fn try_file(file: File) -> io::Result<Option<Self>> {
         // SAFETY: flock on an owned, open descriptor.
         if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0 {
             return Ok(Some(Self(file)));

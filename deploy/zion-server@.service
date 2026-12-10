@@ -1,0 +1,23 @@
+# System-unit template; instantiate for an enrolled service user UID.
+[Unit]
+Description=Zion shared memory API for UID %i
+Requires=user@%i.service
+After=network.target user@%i.service
+
+[Service]
+Type=simple
+User=%i
+Environment=XDG_RUNTIME_DIR=/run/user/%i
+EnvironmentFile=-/etc/zion/%i.env
+# ZION_COMMAND names the release executable; defaults to zion on PATH.
+ExecStart=/usr/bin/env sh -efc 'cmd=$${ZION_COMMAND:-zion}; instance=$${ZION_INSTANCE:?ZION_INSTANCE must be set}; exec /usr/bin/env "$$cmd" serve --instance "$$instance"'
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=10
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target

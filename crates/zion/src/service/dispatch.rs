@@ -178,14 +178,7 @@ impl Application {
                 "output_bytes",
                 Measure::Int(canonical(&result).len() as i64),
             ),
-            ("compile_ms", number(&result, "compileMs", 0)),
-            ("shell_calls", number(&result, "shellCalls", 0)),
-            (
-                "compiler_cache_hits",
-                number(&result, "compilerCacheHit", 0),
-            ),
             ("repeated", number(&result, "repeated", 0)),
-            ("symbol_matches", number(&result, "symbolMatches", 0)),
             ("lock_wait_ms", Measure::Float(timings.lock_wait_ms)),
             ("refresh_ms", Measure::Float(timings.refresh_ms)),
             ("search_ms", Measure::Float(timings.search_ms)),
@@ -248,16 +241,14 @@ impl Application {
                         "Receipt needs an operation identity",
                     ));
                 }
-                // Historical schema-2 receipts remain queryable through /v1.
-                self.store.execution_receipt(binding, &map["operation"])
+                // Scoped atomic merge receipts.
+                self.store.receipt(binding, &map["operation"])
             }
             "search" => {
                 if payload.get("code").is_some() {
-                    // The bounded Python retrieval language ended with the
-                    // Python implementation.
                     return Err(Refusal::new(
-                        "program",
-                        "Legacy retrieval code is retired; use query options",
+                        "invalid",
+                        "Search accepts query text, not code",
                     ));
                 }
                 self.store.search(

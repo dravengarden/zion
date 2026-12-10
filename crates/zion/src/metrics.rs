@@ -18,7 +18,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 pub const RETENTION_DAYS: i64 = 35;
 const DAY_BYTES: u64 = 4 * 1024 * 1024;
-const ACTIONS: [&str; 33] = [
+const ACTIONS: [&str; 28] = [
     "context",
     "search",
     "get",
@@ -32,14 +32,8 @@ const ACTIONS: [&str; 33] = [
     "query",
     "read",
     "list",
-    // Retain historical action labels so archived reports still aggregate.
-    "read_program",
-    "execute_program",
     "receipt",
-    "blitz_status",
-    "blitz_read",
-    "blitz_execute",
-    "blitz_receipt",
+    "get_batch",
     "mcp_initialize",
     "mcp_discover",
     "mcp_tools_list",
@@ -54,7 +48,7 @@ const ACTIONS: [&str; 33] = [
     "mcp_forget",
     "mcp_other",
 ];
-const NUMBERS: [&str; 28] = [
+const NUMBERS: [&str; 24] = [
     "condensed",
     "appended_updates",
     "dated_updates",
@@ -69,11 +63,7 @@ const NUMBERS: [&str; 28] = [
     "input_tokens",
     "cached_input_tokens",
     "output_tokens",
-    "compile_ms",
-    "shell_calls",
-    "compiler_cache_hits",
     "repeated",
-    "symbol_matches",
     "existing_memories",
     "rejected_entries",
     "dropped_sources",
@@ -84,7 +74,7 @@ const NUMBERS: [&str; 28] = [
     "search_ms",
     "trace_context",
 ];
-const ERRORS: [&str; 27] = [
+const ERRORS: [&str; 21] = [
     "ok",
     "invalid",
     "evidence",
@@ -103,15 +93,9 @@ const ERRORS: [&str; 27] = [
     "git_index",
     "capacity",
     "not_found",
-    "program",
-    "program_limit",
     "unavailable",
     "snapshot_expired",
-    "read_only",
-    "cancelled",
     "schema",
-    "compile",
-    "shell",
 ];
 /// Which bound a `capacity` refusal hit. Metrics hold no free text, so only
 /// these fixed messages map to a reason; any other message records none.
@@ -145,10 +129,6 @@ pub fn refusal_reason(refusal: &model::Refusal) -> Option<&'static str> {
     if refusal.code != "capacity" {
         return None;
     }
-    if refusal.message == "Matrix response exceeded limit" {
-        // A client may still be talking to a pinned Matrix release.
-        return Some("response_length");
-    }
     CAPACITY_REASONS
         .iter()
         .find(|(message, _)| *message == refusal.message)
@@ -163,15 +143,14 @@ const VERDICTS: [&str; 6] = [
     "missed",
     "unknown",
 ];
-const RECALLS: [&str; 8] = [
+const RECALLS: [&str; 7] = [
     "context",
     "search",
     "get",
     "query",
     "read",
     "list",
-    "read_program",
-    "execute_program",
+    "get_batch",
 ];
 
 /// `uuid.uuid4().hex`. Retained for opaque MCP overflow resource handles.
@@ -504,6 +483,7 @@ impl Metrics {
                     continue;
                 };
                 let valid = as_int(&event["schema"]) == Some(1)
+                    && event["id"].as_str().is_some_and(model::is_request_id)
                     && event["at"].as_str().is_some_and(|at| at >= cutoff.as_str())
                     && event["action"]
                         .as_str()
@@ -572,8 +552,8 @@ impl Metrics {
                 text("cohort", ""),
                 text("provider", ""),
                 text("action", ""),
-                text("product_version", "legacy"),
-                text("retrieval_policy", "legacy"),
+                text("product_version", "unknown"),
+                text("retrieval_policy", "unknown"),
             );
             let group = groups.entry(key).or_default();
             group.count += 1;
@@ -670,8 +650,7 @@ impl Metrics {
             }
         }
         Ok(json!({
-            // Keep the versioned report contract for existing report readers.
-            "schema": "matrix.performance-report/v1",
+            "schema": "zion.performance-report/v1",
             "generated_at": now(),
             "days": days,
             "groups": output,
@@ -777,10 +756,8 @@ mod tests {
             "MCP overflow capacity exceeded; request fewer results",
         );
         assert_eq!(refusal_reason(&overflow), Some("mcp_overflow"));
-        for message in [
-            "Zion response exceeded limit",
-            "Matrix response exceeded limit",
-        ] {
+        {
+            let message = "Zion response exceeded limit";
             assert_eq!(
                 refusal_reason(&Refusal::new("capacity", message)),
                 Some("response_length")
@@ -835,7 +812,7 @@ mod tests {
     }
 
     #[test]
-    fn recall_samples_feedback_and_retention_accept_short_and_legacy_ids() {
+    fn recall_samples_feedback_and_retention_use_typed_ids() {
         struct TempRoot(PathBuf);
         impl Drop for TempRoot {
             fn drop(&mut self) {
@@ -846,10 +823,10 @@ mod tests {
             TempRoot(std::env::temp_dir().join(format!("zion-metrics-ids-{}", fs::random_hex(8))));
         private_directory(&dir.0).unwrap();
         let metrics = Metrics::new(&dir.0);
-        let binding = json!({"provider": "codex", "project": "matrix"});
+        let binding = json!({"provider": "codex", "project": "example"});
         let valid_citations = [
             json!({"id": "mem-0123abcx", "revision": 2}),
-            json!({"id": "0123456789abcdef0123456789abcdef", "revision": 1}),
+            json!({"id": "mem-aaaaaaaa", "revision": 1}),
         ];
         let mut citations = valid_citations.to_vec();
         citations.push(json!({"id": "req-0123abcxyz", "revision": 1}));
@@ -857,13 +834,20 @@ mod tests {
             .record_measures("context", Some(&binding), "ok", &citations, None, &[])
             .unwrap();
         assert!(minted.starts_with("req-") && model::is_request_id(&minted));
-        let legacy = "a".repeat(32);
+        let old = "a".repeat(32);
+        assert_eq!(
+            metrics
+                .feedback(&json!(old), &json!("useful"))
+                .unwrap_err()
+                .code,
+            "invalid"
+        );
         let supplied = if minted == "req-0123abcxyz" {
             "req-0000000000"
         } else {
             "req-0123abcxyz"
         };
-        for id in [&minted[..], &legacy, supplied] {
+        for id in [&minted[..], supplied] {
             if id != minted {
                 let recorded = metrics
                     .record_measures("context", Some(&binding), "ok", &citations, Some(id), &[])
@@ -875,7 +859,7 @@ mod tests {
             assert_eq!(feedback["verdict"], "useful");
         }
         let events = metrics.events(1).unwrap();
-        assert_eq!(events.len(), 3);
+        assert_eq!(events.len(), 2);
         for event in events {
             assert_eq!(event["citations"], json!(valid_citations));
         }
@@ -885,12 +869,12 @@ mod tests {
         assert_eq!(err.code, "invalid");
 
         let directory = dir.0.join("feedback");
-        let paths = [&minted[..], &legacy, supplied].map(|id| directory.join(format!("{id}.json")));
+        let paths = [&minted[..], supplied].map(|id| directory.join(format!("{id}.json")));
         let unrelated = directory.join("req-0123abcxyi.json");
         std::fs::copy(&paths[0], &unrelated).unwrap();
         assert_eq!(
             metrics.report(&json!(1)).unwrap()["operator_feedback"]["useful"],
-            3
+            2
         );
         let old = std::time::SystemTime::now()
             - std::time::Duration::from_secs((RETENTION_DAYS as u64 + 2) * 86_400);

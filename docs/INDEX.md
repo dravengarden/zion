@@ -13,10 +13,10 @@ local documentation inventory as pointers, not independent requirements.
 
 - [Shared memory architecture](shared-memory.md) — architecture and domain navigation
 - [Unified direct MCP surface](direct-surface.md) — HTTP and MCP contract navigation
-- [Short identifiers](short-identifiers.md) — typed IDs and legacy reader contract
+- [Short identifiers](short-identifiers.md) — typed IDs and migration contract
 - [Storage compatibility bridge](storage-bridge.md) — schema migration and rollback contract
-- [Compatibility and historical runtime experiments](compatibility.md) —
-  frozen-reference fixture provenance, regeneration and historical research
+- [Compatibility](compatibility.md) —
+  current contract, migration and frozen-reference fixture regeneration
 
 ## Operations and research
 

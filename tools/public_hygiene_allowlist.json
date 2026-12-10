@@ -12,12 +12,6 @@
         "93a5839fc2507fe74fcaeebc9f45a33433d9b3ed54d9af93dbfc724ea3fcea81"
       ]
     },
-    "crates/zion/src/metrics.rs": {
-      "reason": "Synthetic legacy request/citation ID",
-      "values": [
-        "0123456789abcdef0123456789abcdef"
-      ]
-    },
     "crates/zion/src/model/identifiers.rs": {
       "reason": "Synthetic valid and invalid legacy ID test cases",
       "values": [
@@ -39,34 +33,24 @@
         "a388ebe7e39a68f9ec15e8543a215fc45c45dcbd1411a5d0a3efb6365d100e73",
         "e1698a3d5c6c0798fee4fd3b5cc816651f460c63d390a7a26ea4beb0b1884100"
       ]
-    },
-    "tools/blackbox.py": {
-      "reason": "Exact reference-derived filenames for the known intentional fixture differences",
-      "values": [
-        "0123456789abcdef0123456789abcdef",
-        "07871dd6ecb17ef00187749aac289b60",
-        "173045143de289f8cd7e32d96854dc1c229c7b0f5cb20954a5e86b194a1d569e",
-        "3fc3e4dd8c320eddc1dfd30b04ab7eb5f9a97e28779e8e15b63e5ece3c094e43",
-        "99140a4a9a946b036933bfb97ef8a4912641bfbf7190e80409dfede1748df847"
-      ]
     }
   },
   "reviewed_files": {
     "Cargo.lock": {
       "reason": "Public registry checksums and pinned public Blitz dependency revision",
-      "sha256": "1afe69fbd3913ff33f8765861d8ee7881c82d6e056cba3300791ce4fa038c067"
+      "sha256": "f4fdf99f2a29ca9c9ad8d45f14e6c875375128ad9d75b26c2266c6163d4dfe08"
     },
     "fixtures/blackbox/base.tar.gz": {
       "reason": "Synthetic empty legacy base with known fake credentials and neutral archive metadata",
       "sha256": "6da0beb8d85ddc4d0625a086bdef0714bc1e5834804e9379c6e06d3e8a48ac92"
     },
-    "fixtures/blackbox/mcp-v2.json": {
-      "reason": "Reviewed explicit synthetic direct-MCP response contract",
-      "sha256": "d0a87c765271f0c502ee87b75c0f5ad09d08f76fa12f8e91da5da0772fa7656e"
+    "fixtures/blackbox/scenario.json": {
+      "reason": "Synthetic HTTP/MCP request workload",
+      "sha256": "162308e6148f8789c105f5f66802d3133f88b1cebe8072934dde90ffb2420f6d"
     },
     "fixtures/blackbox/transcript.json": {
-      "reason": "Independent synthetic Python-reference operation digests, IDs and results",
-      "sha256": "c1e7abf6f84152e9497c3a41deb362670e724c344f1e3e01d8b8c07a6f3121b9"
+      "reason": "Frozen synthetic current-Rust response and durable-file golden",
+      "sha256": "fa199cd8bc958fc5b195bbd41eabb9b1c06940377cc69634c95615ebe3736f71"
     },
     "flake.lock": {
       "reason": "Public pinned nixpkgs and Vasco dependencies and their build input hashes",
