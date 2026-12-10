@@ -26,7 +26,7 @@
         "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
       ]
     },
-    "crates/zion/src/service.rs": {
+    "crates/zion/src/service/transport/tests.rs": {
       "reason": "Synthetic memory and trace ID test cases",
       "values": [
         "00000000000000000000000000000000",

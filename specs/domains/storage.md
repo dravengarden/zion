@@ -43,8 +43,8 @@ New private directories/files are created with modes 0700/0600;
 bounded JSON instance loads require regular nonsymlink files of at most
 2 MiB. These are local filesystem boundaries, not remote access grants.
 
-- Verified-by: `test:crates/zion/src/service.rs::store_refuses_dual_private_directories_without_switching_locks`
-- Verified-by: `test:crates/zion/src/service.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::store_refuses_dual_private_directories_without_switching_locks`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
 - Verified-by: `test:crates/zion/src/cli.rs::initialize_uses_zion_by_default_and_excludes_both_private_paths`
 
 ## Journal, revisions and replay
@@ -60,7 +60,7 @@ the same identity, including legacy IDs. Projection files wrap canonical
 JSON metadata (without body) in `---` delimiters followed by the Markdown
 body; they are not an alternate import or write interface.
 
-- Verified-by: `test:crates/zion/src/service.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
 - Verified-by: `check:blackbox`
 
 ### req-p6n9w3: Retain both journal entry formats
@@ -74,7 +74,7 @@ and mutation ID/revision/state refs. Direct put/forget use schema 1 even
 in schema-2 instances; batch writes (including merge) require schema 2.
 Read both formats in sequence without rewriting older entries.
 
-- Verified-by: `test:crates/zion/src/service.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
 
 ### req-x2g7k4: Reject invalid journal replay
 
@@ -112,7 +112,7 @@ Preserve the nonmanual stale-candidate recovery exception in the
 [MCP write contract](mcp-surface.md). The journal records resulting
 revisions, not a separate expected-revision field.
 
-- Verified-by: `test:crates/zion/src/service.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
 - Verified-by: `check:blackbox`
 
 ### req-g9c2t7: Forget with a durable tombstone
@@ -127,7 +127,7 @@ Merge uses a separate `merged_into` retirement without revoking its
 sources. Prior Git history remains; physical erasure requires a separately
 authorized history and backup purge.
 
-- Verified-by: `test:crates/zion/src/service.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
 - Verified-by: `check:blackbox`
 
 ## Historical staged transactions
@@ -148,8 +148,8 @@ A successful schema-2 finalization writes a single batch receipt.
 
 - Verified-by: `test:crates/zion/src/transaction.rs::snapshot_shares_records_past_the_former_bounds`
 - Verified-by: `test:crates/zion/src/transaction.rs::snapshot_keeps_visible_and_forgotten_records`
-- Verified-by: `test:crates/zion/src/service.rs::short_id_collisions_probe_past_visible_and_hidden_records_in_staged_writes`
-- Verified-by: `test:crates/zion/src/service.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::short_id_collisions_probe_past_visible_and_hidden_records_in_staged_writes`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
 
 ### req-t8k5q3: Revalidate before finalization
 
@@ -169,7 +169,7 @@ operation key. Return the committed schema-2 receipt only when its stored
 binding equals the resolved binding. Otherwise return status unknown,
 including for schema-1 entries. Preserve receipts after reopening.
 
-- Verified-by: `test:crates/zion/src/service.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
 - Verified-by: `check:blackbox`
 
 ## Checkpoints and migrations

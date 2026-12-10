@@ -69,8 +69,8 @@ unambiguously. Operator privilege does not expand a scoped read or write
 to another owner or mismatched scope. Filter before ranking and never
 expose hidden record contents.
 
-- Verified-by: `test:crates/zion/src/service.rs::short_id_collisions_probe_past_visible_and_hidden_records_in_staged_writes`
-- Verified-by: `test:crates/zion/src/service.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::short_id_collisions_probe_past_visible_and_hidden_records_in_staged_writes`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
 - Verified-by: `check:blackbox`
 
 ### req-v8t2x5: Separate recall eligibility from mutation scope
@@ -86,8 +86,8 @@ recall eligibility: a scoped put can revise a candidate/expired topic,
 and forget can address a visible record irrespective of its recall state.
 Restoring a forgotten record needs explicit operator authorization.
 
-- Verified-by: `test:crates/zion/src/service.rs::memory_resources_and_overflow_respect_candidate_and_expiry_filters`
-- Verified-by: `test:crates/zion/src/service.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::memory_resources_and_overflow_respect_candidate_and_expiry_filters`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
 - Verified-by: `check:read-validity`
 - Verified-by: `check:blackbox`
 
@@ -114,8 +114,8 @@ cursors are bound to the resolved binding and journal/stage version and
 do not bypass current eligibility. See the
 [resource contract](mcp-surface.md) and [paging contract](http-api.md).
 
-- Verified-by: `test:crates/zion/src/service.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
-- Verified-by: `test:crates/zion/src/service.rs::memory_resources_and_overflow_respect_candidate_and_expiry_filters`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::memory_resources_and_overflow_respect_candidate_and_expiry_filters`
 - Verified-by: `check:blackbox`
 
 ## Operator boundary and refusals
@@ -158,6 +158,6 @@ distinguish whether a hidden record exists; syntax hints may explain the
 expected ID form. Use the returned codes for recovery, not a local write
 or stale cached record as a substitute.
 
-- Verified-by: `test:crates/zion/src/service.rs::mcp_argument_refusals_are_tool_errors_with_actionable_hints`
-- Verified-by: `test:crates/zion/src/service.rs::get_rejects_decorated_revision_with_syntax_hint_and_records_citations_on_ok`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mcp_argument_refusals_are_tool_errors_with_actionable_hints`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::get_rejects_decorated_revision_with_syntax_hint_and_records_citations_on_ok`
 - Verified-by: `check:blackbox`

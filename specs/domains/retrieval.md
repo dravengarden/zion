@@ -18,8 +18,8 @@ must be valid. Combine filters by intersection across dimensions and
 alternatives within each dimension. Compute corpus statistics, typo
 vocabulary and ranking from that eligible set, not from hidden records.
 
-- Verified-by: `test:crates/zion/src/service.rs::mcp_direct_surface_exposes_four_tools_batch_get_and_empty_query_list`
-- Verified-by: `test:crates/zion/src/service.rs::memory_resources_and_overflow_respect_candidate_and_expiry_filters`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mcp_direct_surface_exposes_four_tools_batch_get_and_empty_query_list`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::memory_resources_and_overflow_respect_candidate_and_expiry_filters`
 - Verified-by: `check:blackbox`
 
 ### req-y6k2w8: Normalize with compatible Unicode semantics
@@ -149,7 +149,7 @@ fit. Return text, actual UTF-8 byte count, sequence, policy and citations
 for rendered memories. A citation identifies a revision; it is not a
 permission or substitute for checking the current record.
 
-- Verified-by: `test:crates/zion/src/service.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
 - Verified-by: `check:blackbox`
 
 ### req-w8v2t5: Suppress repeated bodies, not current eligibility
@@ -179,7 +179,7 @@ query/list budgets are 512–65,536 bytes (default 8,192); omit further
 hits or page with a cursor instead of serializing an unbounded corpus.
 List refuses when the budget cannot fit a result and cursor.
 
-- Verified-by: `test:crates/zion/src/service.rs::mcp_direct_surface_exposes_four_tools_batch_get_and_empty_query_list`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mcp_direct_surface_exposes_four_tools_batch_get_and_empty_query_list`
 - Verified-by: `check:blackbox`
 
 ### req-q5k8p4: Read current and revision-specific views
@@ -196,8 +196,8 @@ use fresh query/list after stale tokens, as in the
 [paging contract](http-api.md). MCP inline-result/overflow budgets
 are a separate layer.
 
-- Verified-by: `test:crates/zion/src/service.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
-- Verified-by: `test:crates/zion/src/service.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
 - Verified-by: `check:blackbox`
 
 ## Availability and evolution

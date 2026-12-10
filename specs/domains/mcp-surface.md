@@ -20,7 +20,7 @@ handshake versions fall back to `2025-11-25`. Legacy calls need no modern
 per-request metadata.
 
 - Verified-by: `test:crates/zion/src/mcp.rs::protocol_and_resource_errors_are_actionable_without_rejected_values`
-- Verified-by: `test:crates/zion/src/service.rs::early_legacy_handshake_falls_back_and_explicit_calls_are_text_only`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::early_legacy_handshake_falls_back_and_explicit_calls_are_text_only`
 - Verified-by: `check:blackbox`
 
 ### req-3r6n9c: Modern discovery and routing
@@ -62,7 +62,7 @@ successful structured results against their schemas; do not echo
 rejected argument values in correction hints.
 
 - Verified-by: `test:crates/zion/src/mcp.rs::validation_errors_identify_schema_location_and_safe_corrections`
-- Verified-by: `test:crates/zion/src/service.rs::mcp_argument_refusals_are_tool_errors_with_actionable_hints`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mcp_argument_refusals_are_tool_errors_with_actionable_hints`
 
 ## Memory tools
 
@@ -77,7 +77,7 @@ truncation and notice (deep may report `semantic_unavailable`). Browse
 returns `items` in ID order, snapshot and nullable next-page cursor.
 Both carry `requestId`; the underlying MCP page budget is 64 KiB.
 
-- Verified-by: `test:crates/zion/src/service.rs::mcp_direct_surface_exposes_four_tools_batch_get_and_empty_query_list`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mcp_direct_surface_exposes_four_tools_batch_get_and_empty_query_list`
 - Verified-by: `check:blackbox`
 
 ### req-7g2t9k: Get by bare ID
@@ -88,9 +88,9 @@ Return current records/evidence; compare revisions, never append
 `{status: "unavailable", id}` for missing, hidden, candidate, expired or
 forgotten records. The `/v1/get_batch` cap remains 64 KiB.
 
-- Verified-by: `test:crates/zion/src/service.rs::mcp_direct_surface_exposes_four_tools_batch_get_and_empty_query_list`
-- Verified-by: `test:crates/zion/src/service.rs::memory_resources_and_overflow_respect_candidate_and_expiry_filters`
-- Verified-by: `test:crates/zion/src/service.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mcp_direct_surface_exposes_four_tools_batch_get_and_empty_query_list`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::memory_resources_and_overflow_respect_candidate_and_expiry_filters`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
 
 ### req-n5c8v2: Evidence-backed put
 
@@ -121,7 +121,7 @@ validation. A caller-supplied HTTP `policy` label does not select the
 extraction path; the internal extractor has its own
 [learning policy](learning.md).
 
-- Verified-by: `test:crates/zion/src/service.rs::nonoperator_explicit_puts_use_the_same_candidate_fallback`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::nonoperator_explicit_puts_use_the_same_candidate_fallback`
 
 ### req-a8r5t2: Optimistic revisions and stale candidates
 
@@ -138,8 +138,8 @@ for the key and bound binding/request for the fingerprint. Retry identical
 binding/arguments after uncertainty. Refuse changed payloads under reused
 identity; repeats preserve ID/revision/state/sequence. Samples are separate.
 
-- Verified-by: `test:crates/zion/src/service.rs::http_binding_header_aliases_and_conflicts`
-- Verified-by: `test:crates/zion/src/service.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::http_binding_header_aliases_and_conflicts`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
 - Verified-by: `check:blackbox`
 
 ### req-h4k8r5: Logical forgetting
@@ -149,7 +149,7 @@ a forgotten revision, clear body/sources and revoke supporting events.
 Exclude from recall/resources; preserve retry receipt, refuse stale
 revisions. Prior Git history remains.
 
-- Verified-by: `test:crates/zion/src/service.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
 - Verified-by: `check:blackbox`
 
 ## Resource bounds
@@ -165,8 +165,8 @@ cursor/batch items, at most 1 MiB; refuse oversize, never dangling links.
 Explicit HTTP `Mcp-Protocol-Version` headers `2024-11-05` or `2025-03-26`
 select text only: oversize gets a text refusal, not an overflow link.
 
-- Verified-by: `test:crates/zion/src/service.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
-- Verified-by: `test:crates/zion/src/service.rs::early_legacy_handshake_falls_back_and_explicit_calls_are_text_only`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::early_legacy_handshake_falls_back_and_explicit_calls_are_text_only`
 
 ### req-b7m4q8: Scoped resources and URI aliases
 
@@ -174,8 +174,8 @@ select text only: oversize gets a text refusal, not an overflow link.
 Accept `matrix://memory/{id}` and `matrix://overflow/...` with the same
 scope/revision checks. Echo requested URI.
 
-- Verified-by: `test:crates/zion/src/service.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
-- Verified-by: `test:crates/zion/src/service.rs::memory_resources_and_overflow_respect_candidate_and_expiry_filters`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::memory_resources_and_overflow_respect_candidate_and_expiry_filters`
 
 ### req-c3w7p9: Bound raw record text
 
@@ -200,8 +200,8 @@ scope, active state and expiry. Update/forget invalidates the page;
 busy lock returns a retryable refusal. Mutable resources return
 `ttlMs: 0`, `cacheScope: "private"`; re-read rather than cache across forget.
 
-- Verified-by: `test:crates/zion/src/service.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
-- Verified-by: `test:crates/zion/src/service.rs::memory_resources_and_overflow_respect_candidate_and_expiry_filters`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::memory_resources_and_overflow_respect_candidate_and_expiry_filters`
 
 ## Observability
 
@@ -212,4 +212,4 @@ closed method/tool/outcome labels, timing, binding digest and presence
 of trace context, not queries, arguments, URIs, bodies, trace IDs, baggage
 or citations. Existing recall/storage metrics remain separate.
 
-- Verified-by: `test:crates/zion/src/service.rs::mcp_trace_and_metrics_use_closed_dimensions`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mcp_trace_and_metrics_use_closed_dimensions`

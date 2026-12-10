@@ -29,7 +29,7 @@ New instances use `.zion/`; existing `.matrix/` instances remain valid.
 An instance with both directories must be refused. An opened store must
 not silently switch private directories.
 
-- Verified-by: `test:crates/zion/src/service.rs::store_refuses_dual_private_directories_without_switching_locks`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::store_refuses_dual_private_directories_without_switching_locks`
 
 ### req-j4y8tx: Public product, private instances
 

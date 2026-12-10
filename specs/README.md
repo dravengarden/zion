@@ -7,9 +7,40 @@ evaluation datasets and research evidence remain in docs.
 
 Start with the [architecture overview](architecture/overview.md).
 The [area map](vasco-spec.ts) connects source paths to their Living Specs.
-All current areas map to Living Specs. HTTP and MCP have separate files
-within the shared surface area; some implementation files span domains.
-Every area keeps `requireSpec: false` until later governance adoption.
+All current areas map to Living Specs. HTTP and MCP have separate specs
+within the shared surface area. Source path mappings use exact files rather
+than broad module globs. The `integration` area retains the relevant specs
+for the CLI and native adapter entrypoints; these files still mix independent
+command, worker, capture and transport responsibilities. Their paths are not
+duplicated in unrelated areas. Cross-interface test-only files are linked by
+verification anchors rather than treated as production policy boundaries.
+Every area keeps `requireSpec: false` until governance adoption.
+
+## Shared implementation invariants
+
+The following are intentional overlaps in the area map. Paths are relative
+to `crates/zion/src/`. A dependency on another module alone does not make
+that module part of the consuming area's paths.
+
+| Path | Areas | Shared invariant |
+| --- | --- | --- |
+| `api.rs` | access, mcp-surface, retrieval | Binding-signed snapshots and bounded typed views |
+| `json.rs` | identifiers, storage | Canonical encoding of digest inputs and journal bytes |
+| `mcp.rs` | access, mcp-surface | Scoped resources and overflow revalidation |
+| `metrics.rs` | identifiers, mcp-surface | Request correlation and closed telemetry |
+| `model.rs` | access, mcp-surface | Stable refusal code, status and body |
+| `model/identifiers.rs` | access, identifiers | Strict identity syntax, including binding identities |
+| `model/primitives.rs` | learning, retrieval, storage | Text validation, terms and credential redaction |
+| `model/time.rs` | learning, retrieval, storage | Evidence ordering, expiry and durable UTC timestamps |
+| `retrieval.rs` | access, learning, retrieval | Scoped eligibility, stale candidates and ranking |
+| `service/dispatch.rs` | access, mcp-surface | Authenticated bound operation dispatch |
+| `service/transport.rs` | access, mcp-surface | Transport authorization and binding aliases |
+| `store/journal.rs` | identifiers, storage | Mixed-ID replay and projection identity |
+| `store/mutations.rs` | access, learning, mcp-surface, storage | Evidence-validated scoped revisions and explicit write policy |
+| `store/observations.rs` | learning, storage | Durable capture, jobs and evidence retention |
+| `store/queries.rs` | access, identifiers, retrieval | Bare-ID lookup, scoped eligibility and browse ordering |
+| `text.rs`, `unicode_tables.rs` | learning, retrieval | Compatible Unicode and span normalization |
+| `transaction.rs` | access, identifiers, storage | Scoped snapshots, reserved IDs and atomic batch revalidation |
 
 <!-- vasco:auto-index:start -->
 

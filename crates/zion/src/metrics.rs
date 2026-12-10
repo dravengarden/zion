@@ -802,6 +802,8 @@ mod tests {
             include_str!("migration.rs"),
             include_str!("mcp.rs"),
             include_str!("service.rs"),
+            include_str!("service/dispatch.rs"),
+            include_str!("service/transport.rs"),
             include_str!("store.rs"),
             include_str!("store/context.rs"),
             include_str!("store/identifiers.rs"),

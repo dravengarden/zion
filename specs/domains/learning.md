@@ -189,7 +189,7 @@ since update, without deleting them. New evidence may revise the same
 topic using the stale-candidate recovery rule. Do not infer forgetting
 or restoration from model output.
 
-- Verified-by: `test:crates/zion/src/service.rs::memory_resources_and_overflow_respect_candidate_and_expiry_filters`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::memory_resources_and_overflow_respect_candidate_and_expiry_filters`
 - Verified-by: `check:blackbox`
 
 ### req-h6q9c4: Refuse older independent evidence
@@ -253,7 +253,7 @@ earliest creation time. Automatic merges select sources by group index,
 use a stable signature of member revisions and check revisions at commit.
 
 - Verified-by: `check:blackbox`
-- Verified-by: `test:crates/zion/src/service.rs::operator_merge_refuses_candidate_members`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::operator_merge_refuses_candidate_members`
 
 ### req-x7n4t6: Refuse lossy consolidation and bound retries
 

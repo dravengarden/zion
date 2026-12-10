@@ -41,7 +41,7 @@ record. Otherwise encode the first 40 bits of the same digest as a short ID.
 The scope object's key ordering must not affect derivation.
 
 - Verified-by: `test:crates/zion/src/model/identifiers.rs::memory_ids_hash_the_canonical_identity_with_optional_salt`
-- Verified-by: `test:crates/zion/src/service.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
 
 ### req-3v8h5r: Deterministically probe occupied IDs
 
@@ -54,7 +54,7 @@ outside the binding; a scoped writable snapshot reserves hidden IDs without
 exposing hidden records. Allocation and optimistic revision checks must
 use the writer lock or its checked snapshot.
 
-- Verified-by: `test:crates/zion/src/service.rs::short_id_collisions_probe_past_visible_and_hidden_records_in_staged_writes`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::short_id_collisions_probe_past_visible_and_hidden_records_in_staged_writes`
 
 ### req-k2y9p4: Preserve mixed journals and filenames
 
@@ -68,7 +68,7 @@ after reopening. Logical forgetting preserves ID and revision history.
 Browse order remains lexicographic by ID, so mixed formats may change
 the relative order and use less of the same byte budgets.
 
-- Verified-by: `test:crates/zion/src/service.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
 
 ## References and correlation
 
@@ -81,8 +81,8 @@ memory-resource URI scheme. Compare the returned revision to the citation.
 MCP refuses decorated IDs with a syntax hint; `/v1/read` instead accepts
 explicit `{id, revision}` refs and detects a changed current revision.
 
-- Verified-by: `test:crates/zion/src/service.rs::get_rejects_decorated_revision_with_syntax_hint_and_records_citations_on_ok`
-- Verified-by: `test:crates/zion/src/service.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::get_rejects_decorated_revision_with_syntax_hint_and_records_citations_on_ok`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
 
 ### req-5w4r8c: Preserve request correlation
 

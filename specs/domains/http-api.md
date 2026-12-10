@@ -56,7 +56,7 @@ overflow state. Read JSON binding from `X-Zion-Binding` or
 including differing duplicates; accept identical aliases. The `/v1`
 API uses the body binding but also rejects conflicting binding headers.
 
-- Verified-by: `test:crates/zion/src/service.rs::http_binding_header_aliases_and_conflicts`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::http_binding_header_aliases_and_conflicts`
 
 ### req-w4c7n2: Stdio relay
 
@@ -88,7 +88,7 @@ or `unavailable`. Opaque signed tokens bind to the resolved binding,
 journal sequence and snapshot stage, TTL 30 seconds. Invalid/stale tokens
 require fresh search/list; cursors must also match filters.
 
-- Verified-by: `test:crates/zion/src/service.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
 - Verified-by: `check:blackbox`
 
 ### req-n7q3p6: Retire guest execution
@@ -102,5 +102,5 @@ Keep storage transaction validation, not guest execution. See
 [compatibility aliases](../decisions/adr-004-matrix-compatibility-aliases.md).
 
 - Verified-by: `test:crates/zion/src/schema.rs::sdk_labels_share_identical_declarations`
-- Verified-by: `test:crates/zion/src/service.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
 - Verified-by: `check:blackbox`
