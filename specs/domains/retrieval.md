@@ -46,7 +46,7 @@ that the legacy tokenizer did not cover. Match title and topic as
 weighted headings, not simply the body. Memory record IDs themselves
 remain addressable by bare ID through get.
 
-- Verified-by: `test:crates/zion/src/model.rs::identities_and_terms`
+- Verified-by: `test:crates/zion/src/model/identifiers.rs::identities_and_terms`
 - Verified-by: `test:crates/zion/src/retrieval.rs::camel_and_runs`
 
 ## Lexical ranking

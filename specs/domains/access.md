@@ -29,7 +29,7 @@ The admin flag, not the provider name, determines operator privilege.
 Keep isolated variants separately enrolled. Share scope only where the
 same owner and bound scope authorize it, never by provider-family name.
 
-- Verified-by: `test:crates/zion/src/model.rs::every_enrolled_provider_is_its_own_principal`
+- Verified-by: `test:crates/zion/src/model/principal.rs::every_enrolled_provider_is_its_own_principal`
 - Verified-by: `test:crates/zion/src/cli.rs::initialize_uses_zion_by_default_and_excludes_both_private_paths`
 
 ### req-3m8g5v: Resolve a trusted session binding
@@ -44,7 +44,7 @@ identities, not independently enrolled server grants. Use stable logical
 project IDs across machine registrations, not matching folder names or
 ephemeral worktree hashes. See the [binding aliases](http-api.md).
 
-- Verified-by: `test:crates/zion/src/model.rs::every_enrolled_provider_is_its_own_principal`
+- Verified-by: `test:crates/zion/src/model/principal.rs::every_enrolled_provider_is_its_own_principal`
 - Verified-by: `check:blackbox`
 
 ## Record visibility and evidence

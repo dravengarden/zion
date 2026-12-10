@@ -18,7 +18,7 @@
         "0123456789abcdef0123456789abcdef"
       ]
     },
-    "crates/zion/src/model.rs": {
+    "crates/zion/src/model/identifiers.rs": {
       "reason": "Synthetic valid and invalid legacy ID test cases",
       "values": [
         "0123456789ABCDEF0123456789abcdef",

@@ -49,7 +49,7 @@ the observation. Durably queue a pending job unless `learn: false`
 (evidence-only observation). Refuse new observations at the 16,384-file
 admission bound (503), rather than evict pending evidence.
 
-- Verified-by: `test:crates/zion/src/model.rs::redaction`
+- Verified-by: `test:crates/zion/src/model/primitives.rs::redaction`
 - Verified-by: `check:blackbox`
 
 ## Reflection and extraction

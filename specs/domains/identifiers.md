@@ -18,7 +18,7 @@ Both namespaces accept historical 32-character lowercase hexadecimal IDs.
 Do not accept a short request ID as a memory ID or vice versa, in validators
 or wire schemas.
 
-- Verified-by: `test:crates/zion/src/model.rs::short_ids_are_typed_and_strict_but_legacy_hex_is_accepted`
+- Verified-by: `test:crates/zion/src/model/identifiers.rs::short_ids_are_typed_and_strict_but_legacy_hex_is_accepted`
 - Verified-by: `test:crates/zion/src/mcp.rs::catalog_validates_both_memory_id_forms_and_distinct_request_ids`
 
 ### req-g6p2w8: Encode high-order bits directly
@@ -29,7 +29,7 @@ Memory IDs encode the first 40 raw hash bits; request IDs encode the first
 For example, the synthetic IDs `mem-jp7swtrw` and `req-6fbaygwh8v`
 are valid memory and request IDs, respectively.
 
-- Verified-by: `test:crates/zion/src/model.rs::crockford_bits_use_the_full_alphabet_without_padding`
+- Verified-by: `test:crates/zion/src/model/identifiers.rs::crockford_bits_use_the_full_alphabet_without_padding`
 
 ### req-9c4t6m: Stable memory identity and legacy reuse
 
@@ -40,7 +40,7 @@ the tuple, reuse it, including for an authorized revision of a forgotten
 record. Otherwise encode the first 40 bits of the same digest as a short ID.
 The scope object's key ordering must not affect derivation.
 
-- Verified-by: `test:crates/zion/src/model.rs::memory_ids_hash_the_canonical_identity_with_optional_salt`
+- Verified-by: `test:crates/zion/src/model/identifiers.rs::memory_ids_hash_the_canonical_identity_with_optional_salt`
 - Verified-by: `test:crates/zion/src/service.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
 
 ### req-3v8h5r: Deterministically probe occupied IDs
@@ -93,7 +93,7 @@ credentials or authorities. Preserve the established response field names
 recording samples, and accept both short and legacy forms in feedback,
 reporting and retention. Sample citations still use memory IDs and revisions.
 
-- Verified-by: `test:crates/zion/src/model.rs::short_ids_are_typed_and_strict_but_legacy_hex_is_accepted`
+- Verified-by: `test:crates/zion/src/model/identifiers.rs::short_ids_are_typed_and_strict_but_legacy_hex_is_accepted`
 - Verified-by: `test:crates/zion/src/metrics.rs::recall_samples_feedback_and_retention_accept_short_and_legacy_ids`
 
 ### req-t6p9g3: Preserve full cryptographic identities

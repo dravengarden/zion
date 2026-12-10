@@ -33,7 +33,7 @@ Filter before ranking; ordinary recall exposes only active, unexpired
 records. Checkpoint/report/feedback/manual merge require operator privilege;
 non-operator status returns only readiness/version.
 
-- Verified-by: `test:crates/zion/src/model.rs::every_enrolled_provider_is_its_own_principal`
+- Verified-by: `test:crates/zion/src/model/principal.rs::every_enrolled_provider_is_its_own_principal`
 - Verified-by: `check:blackbox`
 
 ### req-r8n3c5: Bound the transports
