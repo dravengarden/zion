@@ -22,12 +22,15 @@ Living Spec files are registered.
 - [ADR-003: Retire CodeAct guest execution](decisions/adr-003-retire-codeact.md)
 - [ADR-004: Retain Matrix compatibility aliases](decisions/adr-004-matrix-compatibility-aliases.md)
 - [ADR-005: Public product and private instances](decisions/adr-005-public-product-private-instances.md)
+- [ADR-006: Separate deterministic recall from asynchronous inference](decisions/adr-006-separate-recall-from-inference.md)
 
 ## specs/domains
 
 - [Client grants and memory scope](domains/access.md)
 - [Agent-facing identifiers](domains/identifiers.md)
+- [Observation, evidence and incremental learning](domains/learning.md)
 - [Scoped HTTP and direct MCP surface](domains/mcp-surface.md)
+- [Scoped retrieval and automatic context](domains/retrieval.md)
 - [Durable storage and recovery](domains/storage.md)
 
 <!-- vasco:auto-index:end -->

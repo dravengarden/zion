@@ -19,6 +19,8 @@ Zion must not replace the native agent's conversation, compaction,
 authentication or execution runtime. Trusted client adapters establish
 logical session bindings. Memory context is historical evidence; current
 user instructions, repository policy and live facts take precedence.
+Required rules remain in versioned project guidance; a client binding need
+not share the memory server's machine or execution runtime.
 
 ### req-2q5g8w: One private state and writer-lock domain
 
@@ -41,6 +43,47 @@ private content and instance-state paths.
 - Verified-by: `test:tools/test_public_hygiene.py::HygieneTest::test_binary_private_paths_and_symlinks_fail_closed`
 - Verified-by: `test:tools/test_public_hygiene.py::HygieneTest::test_specs_are_scanned_as_tracked_and_untracked_files`
 - Verified-by: `check:verify`
+
+## Integration and acceptance
+
+### req-f7m2k9: Preserve native lifecycle ownership during rollout
+
+Standalone HTTP and MCP work without a session-control service. An
+optional control adapter can add the same bound memory tools and refresh
+context at prompt boundaries. Test native CLI hooks and remote adapters
+separately with pinned client fixtures. Do not disable native memory
+before replacement acceptance. New sessions can select compatible
+generations while existing workers retain theirs; change instance
+release pins only after migration and restore checks.
+
+### req-v5c8r3: Require evidence beyond deterministic mechanism tests
+
+Mechanism acceptance covers scope and exact/multilingual retrieval,
+stale revisions and evidence, concurrency/checkpoints, interruption and
+restart, idempotency, expiry, forgetting, invalidation, migration and
+restore. It is a coverage target, not a claim that all cases have a
+test. Real native acceptance additionally requires cross-provider
+learning in both directions across machines and fresh sessions,
+correction, forgetting with delayed work, resume and compaction.
+Include no-answer queries, conflicting evidence and misleading source
+instructions. Record failures and untested cases instead of inferring
+native-memory replacement quality from a synthetic replay.
+
+### req-p9n3y6: Gate policy and format changes on matched evaluation
+
+Compare no-memory, simple lexical/file recall, native memory and Zion
+under the same answering model and context budget. Keep holdouts out of
+learning inputs. Evaluate missed learning, supported/stale/incorrect
+recall, repair, abstention, actual task behavior, queue lag, storage,
+latency and total tokens/cost. Each proposed policy change needs a
+falsifiable hypothesis, baseline, holdout results, cost, migration and
+rollback assessment; use a separate instance or shadow evaluation.
+Promote only demonstrated improvements. Storage changes require a
+dry-run migration and restore drill before instance rollout.
+
+See [performance](../../docs/performance.md) and
+[evaluation datasets](../../docs/evaluation-dataset.md) for methods,
+not guarantees that a particular provider integration has passed.
 
 ## Domain orientation
 
