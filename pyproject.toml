@@ -1,0 +1,5 @@
+# Zion is the Rust crate under crates/zion/; this file only configures ruff for
+# the Python development tools under tools/ and experiments/.
+[tool.ruff]
+line-length = 100
+target-version = "py311"

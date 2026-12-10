@@ -1,0 +1,43 @@
+[package]
+name = "zion-memory"
+version = "0.4.16"
+edition = "2024"
+publish = false
+license = "MIT"
+description = "Scoped, filesystem-backed shared memory for coding agents"
+
+[[bin]]
+name = "zion"
+path = "src/main.rs"
+
+[dependencies]
+base64 = "0.22"
+blitz-discovery = { git = "https://github.com/dravengarden/blitz-mcp.git", rev = "09a6b08d5f2859eabc66e355703757f11b1cfe04" }
+blitz-observability = { git = "https://github.com/dravengarden/blitz-mcp.git", rev = "09a6b08d5f2859eabc66e355703757f11b1cfe04" }
+blitz-protocol = { git = "https://github.com/dravengarden/blitz-mcp.git", rev = "09a6b08d5f2859eabc66e355703757f11b1cfe04" }
+blitz-resources = { git = "https://github.com/dravengarden/blitz-mcp.git", rev = "09a6b08d5f2859eabc66e355703757f11b1cfe04" }
+blitz-security = { git = "https://github.com/dravengarden/blitz-mcp.git", rev = "09a6b08d5f2859eabc66e355703757f11b1cfe04" }
+fancy-regex = "0.14"
+getrandom = "0.3"
+hmac = "0.12"
+http = "1"
+indexmap = { version = "2", features = ["serde"] }
+jsonschema = { version = "0.56.0", default-features = false }
+libc = "0.2"
+regex = "1"
+rusqlite = { version = "0.37", features = ["bundled"] }
+serde = "1"
+serde_json = { version = "1", features = ["arbitrary_precision", "preserve_order", "unbounded_depth"] }
+sha2 = "0.10"
+
+[target.'cfg(not(target_env = "msvc"))'.dependencies]
+# musl's allocator holds freed pages and is slow under the service's churn of
+# small JSON values; jemalloc returns them promptly (see main.rs).
+tikv-jemallocator = "0.6"
+unicode-normalization = "0.1"
+
+[lints.rust]
+warnings = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

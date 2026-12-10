@@ -1,0 +1,21 @@
+# Example user unit. Set ZION_INSTANCE and the release path in service.env.
+[Unit]
+Description=Zion shared memory API
+After=network.target
+
+[Service]
+Type=simple
+EnvironmentFile=-%h/.config/matrix/service.env
+EnvironmentFile=-%h/.config/zion/service.env
+# ZION_COMMAND (or legacy MATRIX_COMMAND) names the release executable
+# (or an interpreter and release); defaults to zion on PATH.
+ExecStart=/usr/bin/env sh -efc 'cmd=$${ZION_COMMAND:-$${MATRIX_COMMAND:-zion}}; instance=$${ZION_INSTANCE:-$${MATRIX_INSTANCE:?ZION_INSTANCE or MATRIX_INSTANCE must be set}}; exec /usr/bin/env $$cmd serve --instance "$$instance"'
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+MemoryMax=512M
+
+[Install]
+WantedBy=default.target

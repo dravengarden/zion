@@ -1,0 +1,26 @@
+# Compatibility system-unit template; instantiate for an enrolled service user's UID.
+# Program execution is retired; this unit serves the same scoped API as zion-server.service.
+[Unit]
+Description=Zion CodeAct API for UID %i
+Requires=user@%i.service
+After=network.target user@%i.service
+
+[Service]
+Type=simple
+User=%i
+Environment=XDG_RUNTIME_DIR=/run/user/%i
+EnvironmentFile=-/etc/matrix/%i.env
+EnvironmentFile=-/etc/zion/%i.env
+# ZION_COMMAND (or legacy MATRIX_COMMAND) names the release executable
+# (or an interpreter and release); defaults to zion on PATH.
+ExecStart=/usr/bin/env sh -efc 'cmd=$${ZION_COMMAND:-$${MATRIX_COMMAND:-zion}}; instance=$${ZION_INSTANCE:-$${MATRIX_INSTANCE:?ZION_INSTANCE or MATRIX_INSTANCE must be set}}; exec /usr/bin/env $$cmd serve --instance "$$instance"'
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=10
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target

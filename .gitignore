@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+.ruff_cache/
+result
+result-*
+dist/
+build/
+target/
+
+# Private instance state belongs outside the product checkout.
+.zion/
+.matrix/
