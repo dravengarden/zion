@@ -659,7 +659,7 @@ impl Replay {
             (
                 "memory_get",
                 json!({"id":"a".repeat(32)}),
-                "without @revision",
+                ".zion/migrations/legacy-id-map.json",
             ),
         ]
         .into_iter()

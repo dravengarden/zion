@@ -225,6 +225,55 @@ fn http_requires_zion_route_and_binding() {
 }
 
 #[test]
+fn legacy_memory_reads_refuse_with_migration_hint() {
+    let dir = TempRoot::new("legacy-read");
+    let (app, principal, binding) = test_app(dir.path());
+    for id in ["a".repeat(32), "F".repeat(32)] {
+        for (action, payload) in [
+            ("get", json!({"id": id})),
+            ("get_batch", json!({"ids": ["mem-aaaaaaaa", id]})),
+        ] {
+            let (status, reply) = http_roundtrip(
+                &app,
+                "POST",
+                &format!("/v1/{action}"),
+                &[],
+                Some(&json!({"binding": binding, "payload": payload})),
+            );
+            assert_eq!(status, 400, "{reply}");
+            assert_eq!(reply["error"], "invalid");
+            assert_eq!(reply["message"], model::LEGACY_MEMORY_ID_HINT);
+            assert!(!reply.to_string().contains(&id));
+            let (status, reply) = rpc(
+                &app,
+                &principal,
+                &binding,
+                "tools/call",
+                json!({"name": "memory_get", "arguments": payload}),
+            );
+            assert_eq!(status, 200, "{reply}");
+            assert_eq!(reply["result"]["isError"], true);
+            let error: Value =
+                serde_json::from_str(reply["result"]["content"][0]["text"].as_str().unwrap())
+                    .unwrap();
+            assert_eq!(error["error"], "invalid");
+            assert_eq!(error["message"], model::LEGACY_MEMORY_ID_HINT);
+            assert!(!reply.to_string().contains(&id));
+        }
+        let (_, reply) = rpc(
+            &app,
+            &principal,
+            &binding,
+            "resources/read",
+            json!({"uri": format!("zion://memory/{id}")}),
+        );
+        assert_eq!(reply["error"]["code"], -32602);
+        assert_eq!(reply["error"]["message"], model::LEGACY_MEMORY_ID_HINT);
+        assert!(!reply.to_string().contains(&id));
+    }
+}
+
+#[test]
 fn get_rejects_decorated_revision_with_syntax_hint_and_records_citations_on_ok() {
     let dir = TempRoot::new("get-citations");
     let (app, principal, binding) = test_app(dir.path());

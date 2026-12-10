@@ -746,6 +746,15 @@ impl Server {
             ));
         };
         if name == "memory_get" {
+            let legacy = |id: &Value| id.as_str().is_some_and(model::is_legacy_memory_id);
+            if args.get("id").is_some_and(legacy)
+                || args
+                    .get("ids")
+                    .and_then(Value::as_array)
+                    .is_some_and(|ids| ids.iter().any(legacy))
+            {
+                return Ok(invalid_tool(model::LEGACY_MEMORY_ID_HINT));
+            }
             let decorated = |id: &Value| id.as_str().is_some_and(|id| id.contains('@'));
             if args.get("id").is_some_and(decorated)
                 || args
@@ -913,7 +922,11 @@ impl Server {
         {
             return Err(ProtocolError::new(
                 -32602,
-                "Memory resource requires a bare mem-<8> ID without @revision",
+                if model::is_legacy_memory_id(id) {
+                    model::LEGACY_MEMORY_ID_HINT
+                } else {
+                    "Memory resource requires a bare mem-<8> ID without @revision"
+                },
             ));
         }
         let uri = ResourceUri::new(raw).map_err(|_| unknown())?;

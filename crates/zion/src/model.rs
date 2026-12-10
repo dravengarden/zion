@@ -6,8 +6,9 @@ mod principal;
 mod time;
 
 pub use identifiers::{
-    MEMORY_ID_PATTERN, REQUEST_ID_PATTERN, derive_memory_id, encode_crockford_bits, identity,
-    is_hex, is_identity, is_memory_id, is_request_id, new_request_id,
+    LEGACY_MEMORY_ID_HINT, MEMORY_ID_PATTERN, REQUEST_ID_PATTERN, derive_memory_id,
+    encode_crockford_bits, identity, is_hex, is_identity, is_legacy_memory_id, is_memory_id,
+    is_request_id, new_request_id,
 };
 pub use primitives::{map, redact, terms, text, truthy};
 pub use principal::{CLIENT_PROVIDERS, Principal, scope_for, visible};

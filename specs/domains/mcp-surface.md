@@ -89,7 +89,11 @@ Return current records/evidence; compare revisions, never append
 `@revision`. Preserve batch order: `{status: "ok", record}` or identical
 `{status: "unavailable", id}` for missing, hidden, candidate, expired or
 forgotten records. The `/v1/get_batch` cap remains 64 KiB.
+A legacy 32-hex ID in either form returns an invalid tool error explaining
+the migration to `mem-<8>` and pointing the operator to
+`.zion/migrations/legacy-id-map.json`, without echoing or aliasing the ID.
 
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::legacy_memory_reads_refuse_with_migration_hint`
 - Verified-by: `test:crates/zion/src/service/transport/tests.rs::mcp_direct_surface_exposes_four_tools_batch_get_and_empty_query_list`
 - Verified-by: `test:crates/zion/src/service/transport/tests.rs::memory_resources_and_overflow_respect_candidate_and_expiry_filters`
 - Verified-by: `test:crates/zion/src/service/transport/tests.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
@@ -174,8 +178,12 @@ Unsupported explicit protocol headers (including `2024-11-05` and
 
 `resources/read` on `zion://memory/{id}` uses bare IDs and get eligibility.
 The only resource schemes are the Zion memory and overflow roots.
-Refuse old product schemes, and echo the requested current URI.
+Refuse old product schemes, and echo the requested current URI only on
+success. A legacy 32-hex ID at the current memory URI root returns JSON-RPC
+`-32602` with the same migration hint as `memory_get`, without echoing
+the rejected value.
 
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::legacy_memory_reads_refuse_with_migration_hint`
 - Verified-by: `test:crates/zion/src/service/transport/tests.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
 - Verified-by: `test:crates/zion/src/service/transport/tests.rs::memory_resources_and_overflow_respect_candidate_and_expiry_filters`
 

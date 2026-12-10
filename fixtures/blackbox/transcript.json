@@ -7,7 +7,7 @@
         200,
         {
           "ready": true,
-          "version": "0.5.0"
+          "version": "0.5.1"
         }
       ]
     ],
@@ -105,7 +105,7 @@
         200,
         {
           "ready": true,
-          "version": "0.5.0"
+          "version": "0.5.1"
         }
       ]
     ],
@@ -1838,7 +1838,7 @@
           "schema": 1,
           "sequence": 10,
           "stale_candidates": 0,
-          "version": "0.5.0"
+          "version": "0.5.1"
         }
       ]
     ],
@@ -1862,7 +1862,7 @@
               "outcomes": {
                 "not_found": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -1896,7 +1896,7 @@
               "outcomes": {
                 "ok": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -1930,7 +1930,7 @@
               "outcomes": {
                 "evidence": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -1964,7 +1964,7 @@
               "outcomes": {
                 "ok": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "operator",
               "queue_ms": {
                 "p50": null,
@@ -1998,7 +1998,7 @@
               "outcomes": {
                 "ok": 2
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "operator",
               "queue_ms": {
                 "p50": null,
@@ -2033,7 +2033,7 @@
                 "invalid": 1,
                 "ok": 4
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -2068,7 +2068,7 @@
                 "ok": 2,
                 "revision_conflict": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -2103,7 +2103,7 @@
                 "not_found": 1,
                 "ok": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -2139,7 +2139,7 @@
                 "ok": 1,
                 "snapshot_expired": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -2173,7 +2173,7 @@
               "outcomes": {
                 "unavailable": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -2209,7 +2209,7 @@
                 "ok": 3,
                 "operation_conflict": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -2249,7 +2249,7 @@
                 "revision_conflict": 2,
                 "secret": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -2284,7 +2284,7 @@
                 "invalid": 1,
                 "ok": 4
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -2320,7 +2320,7 @@
                 "ok": 1,
                 "snapshot_expired": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -2355,7 +2355,7 @@
                 "invalid": 1,
                 "ok": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -2390,7 +2390,7 @@
                 "invalid": 3,
                 "ok": 9
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -2445,7 +2445,7 @@
               "lock_wait_ms": "<duration>",
               "outcome": "ok",
               "output_bytes": "<bytes>",
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "refresh_ms": "<duration>",
               "repeated": 0,
@@ -2477,7 +2477,7 @@
               "lock_wait_ms": "<duration>",
               "outcome": "ok",
               "output_bytes": "<bytes>",
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "refresh_ms": "<duration>",
               "repeated": 2,
@@ -2509,7 +2509,7 @@
               "lock_wait_ms": "<duration>",
               "outcome": "ok",
               "output_bytes": "<bytes>",
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "refresh_ms": "<duration>",
               "repeated": 0,
@@ -2553,7 +2553,7 @@
               "lock_wait_ms": "<duration>",
               "outcome": "ok",
               "output_bytes": "<bytes>",
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "refresh_ms": "<duration>",
               "repeated": 2,
@@ -2576,7 +2576,7 @@
               "lock_wait_ms": "<duration>",
               "outcome": "invalid",
               "output_bytes": "<bytes>",
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "refresh_ms": "<duration>",
               "repeated": 0,
@@ -2626,7 +2626,7 @@
             "protocolVersion": "2025-06-18",
             "serverInfo": {
               "name": "zion-memory",
-              "version": "0.5.0"
+              "version": "0.5.1"
             }
           }
         }
@@ -2648,7 +2648,7 @@
             "protocolVersion": "2025-11-25",
             "serverInfo": {
               "name": "zion-memory",
-              "version": "0.5.0"
+              "version": "0.5.1"
             }
           }
         }
@@ -2665,7 +2665,7 @@
             "_meta": {
               "io.modelcontextprotocol/serverInfo": {
                 "name": "zion-memory",
-                "version": "0.5.0"
+                "version": "0.5.1"
               }
             },
             "cacheScope": "private",
@@ -3997,7 +3997,7 @@
             "_meta": {
               "io.modelcontextprotocol/serverInfo": {
                 "name": "zion-memory",
-                "version": "0.5.0"
+                "version": "0.5.1"
               }
             },
             "content": [
@@ -4386,10 +4386,10 @@
     [
       "removed-hex-id",
       [
-        404,
+        400,
         {
-          "error": "not_found",
-          "message": "Memory not found in this scope"
+          "error": "invalid",
+          "message": "Legacy hexadecimal memory IDs were replaced by mem-<8> short IDs during instance migration; ask the operator for the mapping in .zion/migrations/legacy-id-map.json"
         }
       ]
     ],
@@ -4433,7 +4433,7 @@
             "protocolVersion": "2025-11-25",
             "serverInfo": {
               "name": "zion-memory",
-              "version": "0.5.0"
+              "version": "0.5.1"
             }
           }
         }
@@ -4551,7 +4551,7 @@
             "protocolVersion": "2025-06-18",
             "serverInfo": {
               "name": "zion-memory",
-              "version": "0.5.0"
+              "version": "0.5.1"
             }
           }
         }
@@ -4706,7 +4706,7 @@
             "_meta": {
               "io.modelcontextprotocol/serverInfo": {
                 "name": "zion-memory",
-                "version": "0.5.0"
+                "version": "0.5.1"
               }
             },
             "cacheScope": "private",
@@ -5916,7 +5916,7 @@
             "_meta": {
               "io.modelcontextprotocol/serverInfo": {
                 "name": "zion-memory",
-                "version": "0.5.0"
+                "version": "0.5.1"
               }
             },
             "cacheScope": "private",
@@ -7119,7 +7119,7 @@
             "_meta": {
               "io.modelcontextprotocol/serverInfo": {
                 "name": "zion-memory",
-                "version": "0.5.0"
+                "version": "0.5.1"
               }
             },
             "cacheScope": "private",
@@ -7163,7 +7163,7 @@
             "_meta": {
               "io.modelcontextprotocol/serverInfo": {
                 "name": "zion-memory",
-                "version": "0.5.0"
+                "version": "0.5.1"
               }
             },
             "cacheScope": "private",
@@ -7644,7 +7644,7 @@
                   "_meta": {
                     "io.modelcontextprotocol/serverInfo": {
                       "name": "zion-memory",
-                      "version": "0.5.0"
+                      "version": "0.5.1"
                     }
                   },
                   "content": [
@@ -7899,7 +7899,7 @@
                   "_meta": {
                     "io.modelcontextprotocol/serverInfo": {
                       "name": "zion-memory",
-                      "version": "0.5.0"
+                      "version": "0.5.1"
                     }
                   },
                   "content": [
@@ -8240,7 +8240,7 @@
               {
                 "text": {
                   "error": "invalid",
-                  "message": "Invalid /id: use bare lowercase mem-<8> memory IDs without @revision; correct the arguments and retry"
+                  "message": "Legacy hexadecimal memory IDs were replaced by mem-<8> short IDs during instance migration; ask the operator for the mapping in .zion/migrations/legacy-id-map.json"
                 },
                 "type": "text"
               }
@@ -8303,7 +8303,7 @@
             "_meta": {
               "io.modelcontextprotocol/serverInfo": {
                 "name": "zion-memory",
-                "version": "0.5.0"
+                "version": "0.5.1"
               }
             },
             "content": [
@@ -8332,7 +8332,7 @@
             "_meta": {
               "io.modelcontextprotocol/serverInfo": {
                 "name": "zion-memory",
-                "version": "0.5.0"
+                "version": "0.5.1"
               }
             },
             "cacheScope": "private",
@@ -9537,7 +9537,7 @@
           "protocolVersion": "2025-11-25",
           "serverInfo": {
             "name": "zion-memory",
-            "version": "0.5.0"
+            "version": "0.5.1"
           }
         }
       }
@@ -9558,7 +9558,7 @@
             "protocolVersion": "2025-11-25",
             "serverInfo": {
               "name": "zion-memory",
-              "version": "0.5.0"
+              "version": "0.5.1"
             }
           }
         }
@@ -11932,7 +11932,7 @@
           "_meta": {
             "io.modelcontextprotocol/serverInfo": {
               "name": "zion-memory",
-              "version": "0.5.0"
+              "version": "0.5.1"
             }
           },
           "cacheScope": "private",
@@ -11960,7 +11960,7 @@
             "_meta": {
               "io.modelcontextprotocol/serverInfo": {
                 "name": "zion-memory",
-                "version": "0.5.0"
+                "version": "0.5.1"
               }
             },
             "cacheScope": "private",
@@ -11987,7 +11987,7 @@
           "_meta": {
             "io.modelcontextprotocol/serverInfo": {
               "name": "zion-memory",
-              "version": "0.5.0"
+              "version": "0.5.1"
             }
           },
           "cacheScope": "private",
@@ -12008,7 +12008,7 @@
             "_meta": {
               "io.modelcontextprotocol/serverInfo": {
                 "name": "zion-memory",
-                "version": "0.5.0"
+                "version": "0.5.1"
               }
             },
             "cacheScope": "private",
@@ -12028,7 +12028,7 @@
           "_meta": {
             "io.modelcontextprotocol/serverInfo": {
               "name": "zion-memory",
-              "version": "0.5.0"
+              "version": "0.5.1"
             }
           },
           "cacheScope": "private",
@@ -12056,7 +12056,7 @@
             "_meta": {
               "io.modelcontextprotocol/serverInfo": {
                 "name": "zion-memory",
-                "version": "0.5.0"
+                "version": "0.5.1"
               }
             },
             "cacheScope": "private",
@@ -12083,7 +12083,7 @@
           "_meta": {
             "io.modelcontextprotocol/serverInfo": {
               "name": "zion-memory",
-              "version": "0.5.0"
+              "version": "0.5.1"
             }
           },
           "cacheScope": "private",
@@ -12094,7 +12094,7 @@
                 "_meta": {
                   "io.modelcontextprotocol/serverInfo": {
                     "name": "zion-memory",
-                    "version": "0.5.0"
+                    "version": "0.5.1"
                   }
                 },
                 "content": [
@@ -12290,7 +12290,7 @@
             "_meta": {
               "io.modelcontextprotocol/serverInfo": {
                 "name": "zion-memory",
-                "version": "0.5.0"
+                "version": "0.5.1"
               }
             },
             "cacheScope": "private",
@@ -12301,7 +12301,7 @@
                   "_meta": {
                     "io.modelcontextprotocol/serverInfo": {
                       "name": "zion-memory",
-                      "version": "0.5.0"
+                      "version": "0.5.1"
                     }
                   },
                   "content": [
@@ -12496,7 +12496,7 @@
           "_meta": {
             "io.modelcontextprotocol/serverInfo": {
               "name": "zion-memory",
-              "version": "0.5.0"
+              "version": "0.5.1"
             }
           },
           "content": [
@@ -12533,7 +12533,7 @@
                   "_meta": {
                     "io.modelcontextprotocol/serverInfo": {
                       "name": "zion-memory",
-                      "version": "0.5.0"
+                      "version": "0.5.1"
                     }
                   },
                   "content": [
@@ -12861,7 +12861,7 @@
               "outcomes": {
                 "ok": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": "<duration>",
@@ -12897,7 +12897,7 @@
               "outcomes": {
                 "not_found": 2
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -12931,7 +12931,7 @@
               "outcomes": {
                 "not_found": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -12957,7 +12957,7 @@
               "outcomes": {
                 "ok": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -12991,7 +12991,7 @@
               "outcomes": {
                 "evidence": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -13025,7 +13025,7 @@
               "outcomes": {
                 "ok": 2
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "operator",
               "queue_ms": {
                 "p50": null,
@@ -13049,7 +13049,7 @@
               "outcomes": {
                 "ok": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "operator",
               "queue_ms": {
                 "p50": null,
@@ -13083,7 +13083,7 @@
               "outcomes": {
                 "ok": 2
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "operator",
               "queue_ms": {
                 "p50": null,
@@ -13117,7 +13117,7 @@
               "outcomes": {
                 "ok": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "operator",
               "queue_ms": {
                 "p50": null,
@@ -13152,7 +13152,7 @@
                 "invalid": 1,
                 "ok": 4
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -13186,7 +13186,7 @@
               "outcomes": {
                 "ok": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": "<duration>",
@@ -13223,7 +13223,7 @@
                 "ok": 2,
                 "revision_conflict": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -13255,10 +13255,11 @@
                 "samples": 8
               },
               "outcomes": {
-                "not_found": 3,
+                "invalid": 1,
+                "not_found": 2,
                 "ok": 5
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -13294,7 +13295,7 @@
                 "ok": 3,
                 "snapshot_expired": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -13328,7 +13329,7 @@
               "outcomes": {
                 "ok": 4
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -13354,7 +13355,7 @@
               "outcomes": {
                 "invalid": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -13381,7 +13382,7 @@
                 "invalid": 9,
                 "ok": 6
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -13407,7 +13408,7 @@
               "outcomes": {
                 "ok": 6
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -13433,7 +13434,7 @@
               "outcomes": {
                 "ok": 2
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -13460,7 +13461,7 @@
                 "invalid": 7,
                 "not_found": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -13486,7 +13487,7 @@
               "outcomes": {
                 "invalid": 4
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -13513,7 +13514,7 @@
                 "invalid": 1,
                 "ok": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -13539,7 +13540,7 @@
               "outcomes": {
                 "ok": 4
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -13565,7 +13566,7 @@
               "outcomes": {
                 "ok": 4
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -13593,7 +13594,7 @@
                 "not_found": 1,
                 "ok": 6
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -13620,7 +13621,7 @@
                 "invalid": 4,
                 "ok": 5
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -13647,7 +13648,7 @@
                 "invalid": 1,
                 "ok": 6
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -13673,7 +13674,7 @@
               "outcomes": {
                 "unavailable": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -13709,7 +13710,7 @@
                 "ok": 3,
                 "operation_conflict": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -13749,7 +13750,7 @@
                 "revision_conflict": 2,
                 "secret": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -13784,7 +13785,7 @@
                 "invalid": 1,
                 "ok": 7
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -13820,7 +13821,7 @@
                 "ok": 1,
                 "snapshot_expired": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -13855,7 +13856,7 @@
                 "invalid": 1,
                 "ok": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -13890,7 +13891,7 @@
                 "invalid": 3,
                 "ok": 9
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "queue_ms": {
                 "p50": null,
@@ -13924,7 +13925,7 @@
               "outcomes": {
                 "not_found": 1
               },
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "codex",
               "queue_ms": {
                 "p50": null,
@@ -13971,7 +13972,7 @@
               "lock_wait_ms": "<duration>",
               "outcome": "ok",
               "output_bytes": "<bytes>",
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "refresh_ms": "<duration>",
               "repeated": 0,
@@ -14003,7 +14004,7 @@
               "lock_wait_ms": "<duration>",
               "outcome": "ok",
               "output_bytes": "<bytes>",
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "refresh_ms": "<duration>",
               "repeated": 2,
@@ -14035,7 +14036,7 @@
               "lock_wait_ms": "<duration>",
               "outcome": "ok",
               "output_bytes": "<bytes>",
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "refresh_ms": "<duration>",
               "repeated": 0,
@@ -14079,7 +14080,7 @@
               "lock_wait_ms": "<duration>",
               "outcome": "ok",
               "output_bytes": "<bytes>",
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "refresh_ms": "<duration>",
               "repeated": 2,
@@ -14102,7 +14103,7 @@
               "lock_wait_ms": "<duration>",
               "outcome": "invalid",
               "output_bytes": "<bytes>",
-              "product_version": "0.5.0",
+              "product_version": "0.5.1",
               "provider": "claude",
               "refresh_ms": "<duration>",
               "repeated": 0,
@@ -14540,7 +14541,7 @@
         "blackbox"
       ],
       "instance": "instance",
-      "product_version": "0.5.0",
+      "product_version": "0.5.1",
       "projects": [
         "example",
         "example-acceptance"

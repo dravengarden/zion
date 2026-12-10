@@ -18,8 +18,13 @@ and the JSON result, or a failure status with `error` and `message`.
 return 404. Retain `status`, `checkpoint`, `report`, `feedback`, `observe`,
 `context`, `search`, `get`, `get_batch`, `put`, `forget`, `merge`, `query`,
 `read`, `list` and `receipt`. Historical search differs from typed
-query/read/list views.
+query/read/list views. For `get` and `get_batch`, a legacy 32-hex memory ID
+returns HTTP 400 `invalid` with a syntax-only hint: migration replaced
+hexadecimal IDs with `mem-<8>` short IDs, and the operator mapping is in
+`.zion/migrations/legacy-id-map.json`. Never echo or resolve the supplied
+legacy ID.
 
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::legacy_memory_reads_refuse_with_migration_hint`
 - Verified-by: `check:blackbox`
 
 ### req-4p9m2x: Authenticate and authorize before access

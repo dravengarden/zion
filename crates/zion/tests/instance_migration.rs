@@ -190,6 +190,111 @@ fn old_instance(tag: &str, matrix: bool) -> Instance {
     instance
 }
 
+const RETIRED_FIELDS: [&str; 6] = [
+    "execution_api",
+    "execution_runtime",
+    "retrieval_program",
+    "mcp_draft_revision",
+    "product_revision",
+    "product_sha256",
+];
+
+fn add_stale_manifest(instance: &Instance) -> Value {
+    instance.settings(json!({
+        "execution_api": "matrix-ts-v1",
+        "execution_runtime": "node",
+        "retrieval_program": "matrix-python-v1",
+        "mcp_draft_revision": "obsolete",
+        "product_revision": "a".repeat(40),
+        "product_sha256": "b".repeat(64),
+        "product_version": "0.4.16",
+        "checkpoint_seconds": 123,
+        "extension": {"keep": true},
+    }));
+    read_json(&instance.root.join("instance.json"))
+}
+
+fn assert_clean_manifest(root: &Path, mut expected: Value) {
+    for field in RETIRED_FIELDS {
+        expected.as_object_mut().unwrap().shift_remove(field);
+    }
+    expected["storage_schema"] = STORAGE_SCHEMA.into();
+    expected["product_version"] = zion_memory::VERSION.into();
+    assert_eq!(read_json(&root.join("instance.json")), expected);
+}
+
+#[test]
+fn migration_cleans_schema_two_manifest() {
+    let instance = old_instance("manifest-upgrade", false);
+    let expected = add_stale_manifest(&instance);
+    let root = &instance.root;
+    checkpoint_base(root);
+    let original = snapshot(root);
+    let planned = migrate(root, true);
+    assert_eq!(
+        planned["manifest_changes"]["removed"],
+        json!(RETIRED_FIELDS)
+    );
+    assert_eq!(snapshot(root), original);
+    let report = migrate(root, false);
+    assert_eq!(report["manifest_changes"], planned["manifest_changes"]);
+    assert_clean_manifest(root, expected);
+    assert_eq!(git(root, &["rev-list", "--count", "HEAD"]).trim(), "2");
+    let after = snapshot(root);
+    assert_eq!(migrate(root, false)["status"], "current");
+    assert_eq!(snapshot(root), after);
+}
+
+#[test]
+fn migration_refreshes_current_manifest_without_rewriting_data() {
+    let instance = old_instance("manifest-refresh", false);
+    let root = &instance.root;
+    let bound = json!({"owner":"alice","provider":"operator","runtime":"local","project":"example","machine":"host-a","session":"migration"});
+    let row = record(&"b".repeat(32), "alice", "example", "row", "active", "body");
+    write_entry(&instance, 1, 1, &[row], &bound);
+    checkpoint_base(root);
+    migrate(root, false);
+    // Simulate a manifest left behind by the previous migrator.
+    let expected = add_stale_manifest(&instance);
+    git(root, &["add", "--", "instance.json"]);
+    git(root, &["commit", "-qm", "Synthetic stale manifest"]);
+    let original = snapshot(root);
+    let planned = migrate(root, true);
+    assert_eq!(planned["status"], "planned");
+    assert_eq!(planned["files_to_change"], 1);
+    assert_eq!(
+        planned["manifest_changes"],
+        json!({"removed": RETIRED_FIELDS, "updated":["product_version"]})
+    );
+    assert_eq!(snapshot(root), original);
+    let report = migrate(root, false);
+    assert_eq!(report["status"], "migrated");
+    assert_eq!(report["before"], report["after"]);
+    assert_eq!(report["manifest_changes"], planned["manifest_changes"]);
+    assert_clean_manifest(root, expected);
+    assert_eq!(
+        git(root, &["diff", "--name-only", "HEAD^", "HEAD"]).trim(),
+        "instance.json"
+    );
+    assert_eq!(
+        report["checkpoint"]["revision"],
+        git(root, &["rev-parse", "HEAD"]).trim()
+    );
+    assert!(git(root, &["status", "--porcelain"]).is_empty());
+    let after = snapshot(root);
+    for (path, content) in &original {
+        if path.starts_with("memories")
+            || path.starts_with("journal")
+            || path.starts_with(".zion/migrations")
+        {
+            assert_eq!(&after[path], content, "{path:?}");
+        }
+    }
+    assert_eq!(migrate(root, true)["status"], "current");
+    assert_eq!(migrate(root, false)["status"], "current");
+    assert_eq!(snapshot(root), after);
+}
+
 #[test]
 fn migration_rewrites_many_ids_batches_and_private_references_without_losing_visibility() {
     let instance = old_instance("populated-migration", true);
@@ -411,7 +516,11 @@ fn migration_rewrites_many_ids_batches_and_private_references_without_losing_vis
         store.get(&bound, &json!(mapped_second)).unwrap_err().code,
         "not_found"
     );
-    assert!(store.get(&bound, &json!(first)).is_err());
+    let refusal = store.get(&bound, &json!(first)).unwrap_err();
+    assert_eq!(refusal.code, "invalid");
+    assert_eq!(refusal.status, 400);
+    assert_eq!(refusal.message, model::LEGACY_MEMORY_ID_HINT);
+    assert!(!refusal.message.contains(&first));
     assert_eq!(
         store
             .metrics

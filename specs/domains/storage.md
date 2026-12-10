@@ -208,10 +208,19 @@ Validate replay and before/after memory counts, revisions and visibility;
 refuse any mismatch, unknown journal projection, or unrewritable private
 state rather than discarding it. Stage replacements, preserve old bytes
 until a local Git checkpoint succeeds, and roll back on an installation
-failure. Never push. A completed migration is idempotent. Rollback across
+failure. Never push. Remove retired manifest fields `execution_api`,
+`execution_runtime`, `retrieval_program`, `mcp_draft_revision`,
+`product_revision` and `product_sha256`; set `product_version` to the
+running binary's version. Report removed and updated field names in
+`manifest_changes`, including in dry-run. On schema 3, perform only the
+manifest refresh using the same locks, staging and local checkpoint;
+preserve journal, projections and the existing private ID map. A completed
+migration is idempotent for the same binary version. Rollback across
 schemas restores the old checkpoint and matching private backup and binary,
 not the old binary against migrated bytes.
 
+- Verified-by: `test:crates/zion/tests/instance_migration.rs::migration_cleans_schema_two_manifest`
+- Verified-by: `test:crates/zion/tests/instance_migration.rs::migration_refreshes_current_manifest_without_rewriting_data`
 - Verified-by: `test:crates/zion/tests/instance_migration.rs::migrate_historical_base_fixture_and_repeat`
 - Verified-by: `test:crates/zion/tests/instance_migration.rs::migration_rewrites_many_ids_batches_and_private_references_without_losing_visibility`
 - Verified-by: `test:crates/zion/tests/instance_migration.rs::migration_refuses_dirty_live_and_corrupt_instances`

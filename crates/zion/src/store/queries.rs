@@ -40,6 +40,13 @@ impl Store {
     }
 
     pub fn get_timed(&self, binding: &Value, id: &Value, timings: &mut OpTimings) -> Result<Value> {
+        if id.as_str().is_some_and(model::is_legacy_memory_id) {
+            return Err(Refusal::with_status(
+                "invalid",
+                model::LEGACY_MEMORY_ID_HINT,
+                400,
+            ));
+        }
         // Syntax-only hint before lock/scope lookup: callers often paste
         // `<id>@<rev>` from injected memory context into `memory_get`.
         // Rejecting here never substitutes a newer revision for a cited one
@@ -105,6 +112,13 @@ impl Store {
                     400,
                 ));
             };
+            if model::is_legacy_memory_id(raw) {
+                return Err(Refusal::with_status(
+                    "invalid",
+                    model::LEGACY_MEMORY_ID_HINT,
+                    400,
+                ));
+            }
             if let Some((bare, rev)) = raw.split_once('@')
                 && model::is_memory_id(bare)
                 && !rev.is_empty()

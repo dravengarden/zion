@@ -198,8 +198,10 @@ observation time. Typed read budget is 512–65,536 bytes (default
 Refuse oversize reads instead of silently truncating records. Clients
 use fresh query/list after stale tokens, as in the
 [paging contract](http-api.md). MCP inline-result/overflow budgets
-are a separate layer.
+are a separate layer. Current-record reads refuse legacy hexadecimal IDs
+with an actionable migration hint rather than looking them up.
 
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::legacy_memory_reads_refuse_with_migration_hint`
 - Verified-by: `test:crates/zion/src/service/transport/tests.rs::typed_memory_ids_update_read_reload_and_forget`
 - Verified-by: `test:crates/zion/src/service/transport/tests.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
 - Verified-by: `check:blackbox`

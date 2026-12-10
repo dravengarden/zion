@@ -31,6 +31,12 @@ pub fn is_hex(value: &str, length: usize) -> bool {
             .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
+pub const LEGACY_MEMORY_ID_HINT: &str = "Legacy hexadecimal memory IDs were replaced by mem-<8> short IDs during instance migration; ask the operator for the mapping in .zion/migrations/legacy-id-map.json";
+
+pub fn is_legacy_memory_id(value: &str) -> bool {
+    value.len() == 32 && value.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
 const CROCKFORD: &[u8; 32] = b"0123456789abcdefghjkmnpqrstvwxyz";
 const MEMORY_SHORT_ID_LENGTH: usize = 8;
 const REQUEST_SHORT_ID_LENGTH: usize = 10;

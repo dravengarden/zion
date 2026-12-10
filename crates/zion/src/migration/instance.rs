@@ -746,20 +746,48 @@ fn private_plan(
     Ok(())
 }
 
-fn manifest_and_ignore(plan: &mut Plan, root: &Path, mut manifest: Value) -> Result<()> {
-    manifest["storage_schema"] = STORAGE_SCHEMA.into();
-    manifest["product_version"] = crate::VERSION.into();
-    if let Some(argv) = manifest["extractor"].as_array_mut() {
+fn manifest_plan(plan: &mut Plan, root: &Path, manifest: &Value, upgrade: bool) -> Result<Value> {
+    let mut next = manifest.clone();
+    let object = next.as_object_mut().ok_or_else(fs::corrupt)?;
+    let mut removed = Vec::new();
+    for name in [
+        "execution_api",
+        "execution_runtime",
+        "retrieval_program",
+        "mcp_draft_revision",
+        "product_revision",
+        "product_sha256",
+    ] {
+        if object.shift_remove(name).is_some() {
+            removed.push(name);
+        }
+    }
+    next["storage_schema"] = STORAGE_SCHEMA.into();
+    next["product_version"] = crate::VERSION.into();
+    if upgrade && let Some(argv) = next["extractor"].as_array_mut() {
         for arg in argv {
             if let Some(text) = arg.as_str() {
                 *arg = migrate_path(text).into();
             }
         }
     }
-    let mut bytes = canonical(&manifest);
-    bytes.push(b'\n');
-    let path = PathBuf::from("instance.json");
-    plan.add(root, Some(&path), Some(path.clone()), path.clone(), bytes)?;
+    let updated: Vec<_> = next
+        .as_object()
+        .ok_or_else(fs::corrupt)?
+        .iter()
+        .filter(|(key, value)| manifest.get(*key) != Some(*value))
+        .map(|(key, _)| key)
+        .collect();
+    if next != *manifest {
+        let mut bytes = canonical(&next);
+        bytes.push(b'\n');
+        let path = PathBuf::from("instance.json");
+        plan.add(root, Some(&path), Some(path.clone()), path.clone(), bytes)?;
+    }
+    Ok(json!({"removed": removed, "updated": updated}))
+}
+
+fn ignore_plan(plan: &mut Plan, root: &Path) -> Result<()> {
     let path = PathBuf::from(".gitignore");
     let raw = disk::read_to_string(root.join(&path))?;
     let mut ignore = raw
@@ -877,6 +905,7 @@ fn install(
     old_private: bool,
     before: &Records,
     memory: &IdMap,
+    manifest_only: bool,
 ) -> Result<Value> {
     atomic(
         &stage.join("plan.json"),
@@ -926,9 +955,11 @@ fn install(
         let entries = read_entries(root)?;
         let after = replay_entries(&entries)?;
         verify_records(before, &after, memory)?;
-        for (id, record) in &after {
-            if disk::read(root.join(format!("memories/{id}.md")))? != projection(record) {
-                return Err(refuse("Memory projection verification failed"));
+        if !manifest_only {
+            for (id, record) in &after {
+                if disk::read(root.join(format!("memories/{id}.md")))? != projection(record) {
+                    return Err(refuse("Memory projection verification failed"));
+                }
             }
         }
         git(
@@ -968,7 +999,11 @@ fn install(
                 "user.email=zion@localhost",
                 "commit",
                 "-m",
-                "Migrate instance to Zion storage schema 3",
+                if manifest_only {
+                    "Refresh Zion instance manifest"
+                } else {
+                    "Migrate instance to Zion storage schema 3"
+                },
             ],
         )?;
         committed = true;
@@ -1041,10 +1076,21 @@ pub fn migrate_instance(root: &Path, dry_run: bool) -> Result<Value> {
     let entries = read_entries(&root)?;
     if schema == STORAGE_SCHEMA && new {
         let records = replay_entries(&entries)?;
-        return Ok(
-            json!({"status": "current", "dry_run": dry_run, "storage_schema": STORAGE_SCHEMA,
-            "before": summary(&records), "after": summary(&records), "journal_entries": entries.len(), "visibility_verified":true, "checkpoint": revision}),
-        );
+        let mut plan = Plan::new();
+        let manifest_changes = manifest_plan(&mut plan, &root, &manifest, false)?;
+        let mut report = json!({
+            "status": if plan.changes.is_empty() { "current" } else if dry_run { "planned" } else { "migrated" },
+            "dry_run": dry_run, "storage_schema": STORAGE_SCHEMA,
+            "before": summary(&records), "after": summary(&records), "journal_entries": entries.len(),
+            "visibility_verified": true, "source_checkpoint": revision,
+            "files_to_change": plan.changes.len(), "manifest_changes": manifest_changes,
+        });
+        if plan.changes.is_empty() {
+            report["checkpoint"] = revision.into();
+        } else if !dry_run {
+            report["checkpoint"] = apply_plan(&root, &plan, false, &records, &IdMap::new(), true)?;
+        }
+        return Ok(report);
     }
     if !matches!(schema, 1 | 2) {
         return Err(refuse("Unsupported source instance schema"));
@@ -1064,7 +1110,8 @@ pub fn migrate_instance(root: &Path, dry_run: bool) -> Result<Value> {
     verify_records(&before, &after, &memory)?;
     let mut plan = Plan::new();
     directory_plan(&mut plan, &directories, &memory, &requests)?;
-    manifest_and_ignore(&mut plan, &root, manifest)?;
+    let manifest_changes = manifest_plan(&mut plan, &root, &manifest, true)?;
+    ignore_plan(&mut plan, &root)?;
     for (name, entry) in &converted {
         let path = Path::new("journal").join(name);
         plan.add(
@@ -1092,16 +1139,28 @@ pub fn migrate_instance(root: &Path, dry_run: bool) -> Result<Value> {
         "from_storage_schema": schema, "storage_schema": STORAGE_SCHEMA, "rename_private_directory": old,
         "memory_ids": memory.len(), "request_ids": requests.len(), "journal_entries": entries.len(),
         "files_to_change": plan.changes.len(), "directories_to_rename": plan.directories.len(), "before": summary(&before), "after": summary(&after), "visibility_verified":true,
-        "source_checkpoint": revision});
+        "source_checkpoint": revision, "manifest_changes": manifest_changes});
     if dry_run {
         return Ok(report);
     }
+    report["checkpoint"] = apply_plan(&root, &plan, old, &before, &memory, false)?;
+    Ok(report)
+}
+
+fn apply_plan(
+    root: &Path,
+    plan: &Plan,
+    old: bool,
+    before: &Records,
+    memory: &IdMap,
+    manifest_only: bool,
+) -> Result<Value> {
     let stage = root
         .parent()
         .ok_or_else(fs::corrupt)?
         .join(format!(".zion-migration-{}", fs::random_hex(12)));
     fs::private_directory(&stage)?;
-    let receipt = match install(&root, &stage, &plan, old, &before, &memory) {
+    let receipt = match install(root, &stage, plan, old, before, memory, manifest_only) {
         Ok(receipt) => receipt,
         Err(error) => {
             // Retain backup files on any failed rollback; otherwise remove
@@ -1119,7 +1178,6 @@ pub fn migrate_instance(root: &Path, dry_run: bool) -> Result<Value> {
         &root.join(".zion/checkpoint-attempt.json"),
         &canonical(&json!({"at":model::now(),"outcome":"ok","push_requested":false})),
     )?;
-    report["checkpoint"] = receipt;
     disk::remove_dir_all(&stage)?;
-    Ok(report)
+    Ok(receipt)
 }

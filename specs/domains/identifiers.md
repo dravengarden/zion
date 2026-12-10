@@ -77,7 +77,10 @@ refs such as `mem-jp7swtrw@2`. Pass a bare ID to get, forget and the
 `zion://memory/<id>` resource. Compare the returned revision to the citation.
 MCP refuses decorated IDs with a syntax hint; `/v1/read` instead accepts
 explicit `{id, revision}` refs and detects a changed current revision.
+Refuse 32-hex IDs in current-record reads with the migration hint, never
+resolve or alias them. The private operator mapping is not a runtime index.
 
+- Verified-by: `test:crates/zion/src/service/transport/tests.rs::legacy_memory_reads_refuse_with_migration_hint`
 - Verified-by: `test:crates/zion/src/service/transport/tests.rs::get_rejects_decorated_revision_with_syntax_hint_and_records_citations_on_ok`
 - Verified-by: `test:crates/zion/src/service/transport/tests.rs::typed_memory_ids_update_read_reload_and_forget`
 

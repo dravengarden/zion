@@ -54,8 +54,11 @@ and operator tools are Rust. The sole TypeScript source is Vasco's
 required static spec configuration DSL. Retired execution and interpreter
 tooling lives in Git history. The Linux release packages only the `zion`
 service binary; workspace `zion-tools` is explicit operator tooling, not
-part of the service runtime. The pinned shell verifies current synthetic
-mechanisms, public-tree hygiene, and byte-exact Unicode regeneration.
+part of the service runtime. Instance manifests record the product version,
+not obsolete interpreter identities or release artifact hashes; product
+distribution and instance release pins remain operator-owned. The pinned
+shell verifies current synthetic mechanisms, public-tree hygiene, and
+byte-exact Unicode regeneration.
 
 - Verified-by: `test:crates/zion/tests/public_hygiene.rs::language_gate_allows_only_vasco_typescript`
 - Verified-by: `check:public-hygiene`

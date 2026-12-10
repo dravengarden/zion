@@ -39,7 +39,7 @@
   "reviewed_files": {
     "Cargo.lock": {
       "reason": "Public registry checksums and pinned public Blitz dependency revision",
-      "sha256": "06b6edf468ccf208729b9917e780c27727b88acf2abda404d1ef03f0b6847383"
+      "sha256": "9686d98b67be7e4a774fca6edea15a6d5a91f5ccf41e070dd6ae98b012e6da1f"
     },
     "fixtures/blackbox/base.tar.gz": {
       "reason": "Historical synthetic migration input with known fake credentials and neutral archive metadata",
@@ -51,7 +51,7 @@
     },
     "fixtures/blackbox/transcript.json": {
       "reason": "Frozen synthetic current-Rust response and durable-file golden",
-      "sha256": "fa199cd8bc958fc5b195bbd41eabb9b1c06940377cc69634c95615ebe3736f71"
+      "sha256": "bbc0446e9fa39ace1744e20d082a708f23e7585f8b4f4c4b53db424ce105b4df"
     },
     "flake.lock": {
       "reason": "Public pinned nixpkgs and Vasco dependencies and their build input hashes",

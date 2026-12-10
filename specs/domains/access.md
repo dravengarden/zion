@@ -156,7 +156,9 @@ For known MCP tools a writer refusal becomes a tool error with a useful
 correction hint, not a successful mutation. Transport authentication and
 binding failures precede the tool handler. Read failures must not
 distinguish whether a hidden record exists; syntax hints may explain the
-expected ID form. Use the returned codes for recovery, not a local write
+expected ID form. Legacy hexadecimal read refusals are syntax-only and
+never disclose the supplied ID, its mapping, or existence.
+Use the returned codes for recovery, not a local write
 or stale cached record as a substitute.
 
 - Verified-by: `test:crates/zion/src/service/transport/tests.rs::mcp_argument_refusals_are_tool_errors_with_actionable_hints`
