@@ -15,6 +15,19 @@ Living Spec files are registered.
 
 - [Architecture overview](architecture/overview.md)
 
+## specs/decisions
+
+- [ADR-001: Replace the Python service with a single Rust binary](decisions/adr-001-single-rust-binary.md)
+- [ADR-002: Filesystem memory authority and Git checkpoints](decisions/adr-002-filesystem-git-memory.md)
+- [ADR-003: Retire CodeAct guest execution](decisions/adr-003-retire-codeact.md)
+- [ADR-004: Retain Matrix compatibility aliases](decisions/adr-004-matrix-compatibility-aliases.md)
+- [ADR-005: Public product and private instances](decisions/adr-005-public-product-private-instances.md)
+
+## specs/domains
+
+- [Agent-facing identifiers](domains/identifiers.md)
+- [Scoped HTTP and direct MCP surface](domains/mcp-surface.md)
+
 <!-- vasco:auto-index:end -->
 
 ## Workflow

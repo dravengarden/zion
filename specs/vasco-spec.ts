@@ -22,8 +22,10 @@ export default defineSpecConfig({
         "crates/zion/src/schema.rs",
         "crates/zion/src/service.rs",
         "crates/zion/src/cli.rs",
+        "crates/zion/src/adapters.rs",
+        "crates/zion/src/metrics.rs",
       ],
-      specs: [],
+      specs: ["specs/domains/mcp-surface.md"],
       requireSpec: false,
     },
     identifiers: {
@@ -32,8 +34,9 @@ export default defineSpecConfig({
         "crates/zion/src/store.rs",
         "crates/zion/src/transaction.rs",
         "crates/zion/src/metrics.rs",
+        "crates/zion/src/json.rs",
       ],
-      specs: [],
+      specs: ["specs/domains/identifiers.md"],
       requireSpec: false,
     },
     storage: {
