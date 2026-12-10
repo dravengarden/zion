@@ -151,7 +151,7 @@ Require one to eight source excerpts, with a nonblank event reference
 (up to 256 bytes) and quote (up to 4,096 bytes). Verify a new excerpt
 against one captured event, first verbatim, then through a bounded
 decoded JSON-string search for tool events or normalized matching.
-Normalization folds whitespace, terminal escapes, JSON text escapes
+Normalization folds whitespace, terminal color codes, JSON text escapes
 and source line-number gutters. It requires at least 12 normalized
 characters. Keep the original source span and mark normalized matches;
 decoded string matches carry `source_encoding: json-string` and a JSON
@@ -179,7 +179,7 @@ proof the claim is true.
 
 Preferences require user evidence; active memories require at least one
 verified user or tool source. Assistant-only evidence may establish
-a candidate, not an active record or a nonmanual update. A new explicit
+a candidate, not an active record or a nonmanual update. A new MCP
 fact, procedure or pitfall without supporting claim terms can remain
 candidate (see the [put contract](mcp-surface.md)). Candidate uncertainty
 is not a second authoritative memory. Ordinary retrieval excludes all

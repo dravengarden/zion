@@ -1,3 +1,7 @@
+---
+description: Reproducible mechanism measurements and paired quality evaluation methods.
+---
+
 # Performance and evaluation
 
 Compare complete, equal-result workloads rather than isolated engine speed.

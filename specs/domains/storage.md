@@ -20,7 +20,8 @@ The private instance root contains:
 | `<private>/access.json`, `<private>/<provider>.json` | Grants and client configuration |
 | `<private>/observations/`, `<private>/jobs/`, `<private>/clients/` | Raw evidence, queue and client capture state |
 | `<private>/writer.lock`, `<private>/checkpoint.lock` | Instance serialization |
-| `<private>/metrics/`, `reports/`, `feedback/`, `consolidations/` (all private) | Maintenance and measurement state |
+| `<private>/metrics/`, `<private>/reports/`, `<private>/feedback/` | Measurement and feedback |
+| `<private>/consolidations/`, `<private>/consolidation.json`, `<private>/checkpoint*.json` | Maintenance state and receipts |
 
 Initialize with storage schema 2 and API version 1; keep storage,
 API, retrieval, extraction, and product release identities separate.

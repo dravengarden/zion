@@ -1,22 +1,24 @@
+---
+description: Frozen-reference fixture provenance, regeneration and historical CodeAct research.
+---
+
 # Compatibility and historical runtime experiments
 
 ## Current contract
 
-Zion retains `zion_http_v1`, the current direct four-tool MCP surface and
-the existing journal and projection formats. Historical Matrix CLI and
-storage names remain accepted where documented. The Rust service can load
-mixed legacy hexadecimal and short IDs, and storage schemas 1 and 2.
-Operation identity, canonical JSON digests, evidence matching and
-optimistic revisions remain authoritative. See [short identifiers](short-identifiers.md)
-and [the storage bridge](storage-bridge.md).
+Use the [Living Specs](../specs/README.md) for compatibility requirements:
 
-The historical CodeAct tools (`memory_read`, `memory_execute`,
-`memory_receipt`) and guest-program HTTP endpoints were retired before
-the current release. The current server does not start a JavaScript or
-shell sandbox. `zion sdk` still supports the historical TypeScript
-schema identities, `/v1/receipt` resolves historical journal receipts
-and storage transaction validation remains compatible. See
-[the current direct MCP surface](direct-surface.md).
+- [HTTP API and transport](../specs/domains/http-api.md) and
+  [direct MCP](../specs/domains/mcp-surface.md) — current routes, tools,
+  supported protocols and retired program endpoints.
+- [Identifier and digest compatibility](../specs/domains/identifiers.md)
+  and [storage](../specs/domains/storage.md) — mixed IDs/journals, receipts,
+  upgrade and restore.
+- [Grants](../specs/domains/access.md) and [evidence](../specs/domains/learning.md) —
+  authorization, source validation and revision policy.
+- [ADR-003](../specs/decisions/adr-003-retire-codeact.md) and
+  [ADR-004](../specs/decisions/adr-004-matrix-compatibility-aliases.md) —
+  historical CodeAct retirement and retained Matrix aliases.
 
 ## Synthetic frozen-reference fixture
 
@@ -41,7 +43,8 @@ release binary on loopback and compares HTTP, MCP, CLI and instance file
 results. A deterministic fake extractor exercises learning and consolidation.
 It normalizes volatile dates, timings, request IDs and signed tokens and
 independently translates new memory IDs and request fingerprints using the
-documented short-ID rule. The fixture remains fixed during ordinary replay.
+[short-ID rule](../specs/domains/identifiers.md). The fixture remains fixed
+during ordinary replay.
 
 Intentional differences include the retired program execution mode, the
 explicit fact-evidence candidate rule, the current extraction policy's
@@ -49,8 +52,10 @@ fingerprints, condensation/report fields, and the public Zion branding.
 `fixtures/blackbox/mcp-v2.json` contains explicit replacement responses for
 the changed MCP wire contract. The harness also checks direct/legacy HTTP
 aliases, protocol discovery, stdio parity, scope, resource bounds and invalidated
-overflow results. It does not normalize evidence bodies or arbitrary journal
-differences to make a comparison pass.
+overflow results. The harness compares unaffected evidence and journal fields
+without blanket content normalization; it has named intentional-difference
+exceptions in addition to the explicit MCP fixture. These exceptions are not
+assertions of the new values.
 
 The optional live-reference mode requires the operator to supply a separate
 historical Python artifact; the retired implementation is not shipped in this
@@ -67,7 +72,8 @@ The Linux development tools can build the pinned experimental runtime and
 run the synthetic probes using explicitly provided binaries and output paths.
 They are optional and not required by the static Zion server.
 
-The useful design lessons are independent of the old runtime:
+The experiments motivated design lessons independent of the old runtime;
+current requirements are in the specs linked above:
 
 - A small typed API and bounded structured results support composition
   without placing the full memory corpus in context.
@@ -84,6 +90,5 @@ The useful design lessons are independent of the old runtime:
   memory footprint and end-to-end task quality separately. Preserve an
   equal-result baseline and use synthetic inputs.
 
-For current deployment, use the direct MCP service rather than enabling
-historical guest execution. Reintroducing a program runtime would need
-a separate design, security review and acceptance suite.
+See [ADR-003](../specs/decisions/adr-003-retire-codeact.md) for the accepted
+retirement decision and prerequisites for any future runtime.

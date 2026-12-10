@@ -1,13 +1,15 @@
 # Living Specs
 
-This is the navigation map for Zion's public product requirements and
-architectural decisions. Adoption is incremental: areas without a Living
-Spec still use the existing [product documentation](../docs/INDEX.md).
+This is the canonical map for Zion's public product requirements and
+architectural decisions. The former contract pages in [docs](../docs/INDEX.md)
+are navigation pointers; runbooks, fixture procedures, performance methods,
+evaluation datasets and research evidence remain in docs.
 
 Start with the [architecture overview](architecture/overview.md).
 The [area map](vasco-spec.ts) connects source paths to their Living Specs.
-During migration, every area keeps `requireSpec: false`; only existing
-Living Spec files are registered.
+All current areas map to Living Specs. HTTP and MCP have separate files
+within the shared surface area; some implementation files span domains.
+Every area keeps `requireSpec: false` until later governance adoption.
 
 <!-- vasco:auto-index:start -->
 
@@ -43,7 +45,10 @@ architecture decisions, and `specs/changes/` for active change packages.
 Closed changes are archived in Git history via Vasco-Closed trailers, not an
 archive directory. Keep runbooks and evaluation evidence in `docs/`.
 
-From the pinned development shell, run `vasco spec check`,
+From the pinned development shell, run `vasco spec check --strict`,
 `vasco check --only=index` and `vasco spec audit`. The product's
-`just verify` gate checks specs, index coverage and public hygiene.
+`just verify` gate checks specs, index coverage, public hygiene and the
+existing deterministic mechanism checks. Named check anchors resolve to
+recipes in [justfile](../justfile); Rust tests use file-qualified names.
+A missing anchor is a coverage gap, not evidence of a passing test.
 Vasco parses the metadata statically; no TypeScript package is required.

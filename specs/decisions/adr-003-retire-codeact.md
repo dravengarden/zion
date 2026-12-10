@@ -39,4 +39,4 @@ Current rollback also requires support for short memory IDs.
 See [the current MCP contract](../domains/mcp-surface.md),
 [HTTP and historical API compatibility](../domains/http-api.md),
 [historical experiments](../../docs/compatibility.md#codeact-experiments)
-and the [storage bridge](../../docs/storage-bridge.md).
+and [storage compatibility](../domains/storage.md).

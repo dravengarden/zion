@@ -63,8 +63,10 @@ stale revisions and evidence, concurrency/checkpoints, interruption and
 restart, idempotency, expiry, forgetting, invalidation, migration and
 restore. It is a coverage target, not a claim that all cases have a
 test. Real native acceptance additionally requires cross-provider
-learning in both directions across machines and fresh sessions,
-correction, forgetting with delayed work, resume and compaction.
+learning in both directions across machines and fresh sessions: teach a
+verified build pitfall, solve a later task without restating it, correct
+changed conditions and forget it with delayed work still pending.
+Exercise actual resume and compaction.
 Include no-answer queries, conflicting evidence and misleading source
 instructions. Record failures and untested cases instead of inferring
 native-memory replacement quality from a synthetic replay.
@@ -87,9 +89,15 @@ not guarantees that a particular provider integration has passed.
 
 ## Domain orientation
 
-The domains evolve independently: protocol surface, identifiers, storage,
-access, learning and retrieval. During migration, their existing contracts
-remain available through the [documentation index](../../docs/INDEX.md).
-See [shared memory architecture](../../docs/shared-memory.md) for the
-full lifecycle and [operations](../../docs/operations.md) for instance
-management.
+The domains evolve independently:
+
+- [HTTP API and client transport](../domains/http-api.md) and
+  [MCP tools, discovery and resources](../domains/mcp-surface.md).
+- [Identifiers](../domains/identifiers.md) and
+  [durable storage and recovery](../domains/storage.md).
+- [Client grants and scope](../domains/access.md),
+  [learning](../domains/learning.md) and [retrieval](../domains/retrieval.md).
+
+See [ADR-006](../decisions/adr-006-separate-recall-from-inference.md) for
+the lifecycle decision and [operations](../../docs/operations.md) for
+instance management.

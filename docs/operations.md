@@ -1,8 +1,13 @@
+---
+description: Instance setup, enrollment, worker maintenance, backup and release procedures.
+---
+
 # Instance operations
 
 Run product commands inside the pinned development shell, or use the
 immutable package built by `nix build .#zion`. Keep the instance in a
 separate private directory and repository, not the product checkout.
+The canonical contracts are in [Living Specs](../specs/README.md).
 
 ## Initialize and serve
 
@@ -34,15 +39,16 @@ and native session. Client adapters may use `ZION_SESSION_BINDING` (legacy
 `MATRIX_SESSION_BINDING` is the fallback when the new variable is unset).
 Differing values warn without printing contents; the new value wins. On HTTP
 MCP and scoped API requests pass the appropriate binding as documented in
-[the direct surface](direct-surface.md). `X-Matrix-Binding` is an alias
-for `X-Zion-Binding`; conflicting headers are rejected.
+[the HTTP and transport spec](../specs/domains/http-api.md).
+`X-Matrix-Binding` is an alias for `X-Zion-Binding`; conflicting headers are
+rejected.
 
 Only granted projects can be selected. Codex, Claude, Grok, Antigravity,
 DeepSeek Harness and the Claude/Codex DeepSeek variants can be separately
 enrolled as client principals. Each needs its own `access.json` entry
-and token. Provider scope is private to it; user, project and machine scopes
-are shared among the same owner's clients granted those scopes. Keep the
-operator grant separate.
+and token. Provider scope is specific to it; same-owner clients with
+matching bound scopes can share user, project and machine knowledge. Keep the operator
+grant separate. See [client grants](../specs/domains/access.md).
 
 ## Observe, learn and recall
 
@@ -58,8 +64,9 @@ revisions.
 the native hook event on stdin. Start/resume/compact SessionStart and
 UserPromptSubmit return bounded context; Stop/PreCompact/SessionEnd capture
 public transcript events. Explicitly enroll the permitted transcript roots.
-Unknown records, reasoning and recalled Zion/Matrix context headers are
-excluded. Remote adapters must independently verify execution placement.
+Unknown records, reasoning, nontext content and messages carrying the
+Zion/Matrix recall-context headers are excluded. Remote adapters must
+independently verify execution placement.
 
 ### Extraction and retention
 
@@ -73,8 +80,10 @@ a job is rejected only when no entry is accepted.
 
 `extraction_idle_seconds` (default 0, per-turn extraction) holds a session's
 pending turns until it has been quiet that long, or until the oldest reaches
-`extraction_max_wait_seconds` (default 3600). Batches hold at most six turns
-and 120 KB. Use the same batch boundaries when comparing extractors.
+`extraction_max_wait_seconds` (default 3600). Batches group up to six
+turns within a 120,000-byte event-text grouping bound (one large
+observation may stand alone). Use the same batch
+boundaries when comparing extractors.
 
 Excerpts match verbatim or after folding whitespace, terminal colors, JSON
 escapes and line-number gutters. A folded match stores the source's own span
@@ -85,8 +94,8 @@ an entry retains them and records unverifiable ones as `dropped_sources`.
 Driver timeouts and other transient failures retry up to five attempts with
 exponential backoff and less event text on subsequent attempts. Account-level
 native turn refusals (401, 403 or 429) are instead `extractor_unavailable`:
-the job keeps its attempt count and full evidence while the worker pauses
-extraction for 600 seconds. Private `extractor-unavailable.json` records this
+the job keeps its attempt count and full evidence while reflection pauses
+for 600 seconds. Private `extractor-unavailable.json` records this
 state until a job completes again. Do not repeatedly submit every job when
 a shared account is unavailable.
 
@@ -137,16 +146,19 @@ source events remain citable.
 
 The worker consolidates when `consolidation_interval_seconds` is set (0
 disables it), recording runs under the private `consolidations/` directory.
-Only active records form groups. Loss guards preserve code identifiers and
-reject underspecified or oversized merges. The same run condenses up to
-eight active records with at least two work dates (`condense-v1`), writing
-a revision with their own sources. A rewrite that retains progress dates,
-is not shorter or loses identifiers is declined. Condense outcomes are
-recorded separately; a record is not repeatedly rewritten at one revision.
+Only active records form automatic groups. Heuristic loss guards check
+body retention and code identifiers; oversized groups are skipped. The
+same run condenses up to eight active records with at least two work-date
+matches (`condense-v1`), writing revisions with their own sources. A rewrite
+needs fewer work-date matches and must satisfy byte, language and
+identifier-loss guards. These are not a guarantee of semantic fidelity or
+strict shortening. Condense outcomes are recorded separately; a record is
+not repeatedly rewritten at one revision.
 Use `zion consolidate --instance <instance> --dry-run` to preview, with
 optional `--condense-limit` to size the pass. An operator put with
 `"restore": true` can revive a merged or forgotten record citing excerpts
-from earlier revisions.
+from earlier revisions. See [learning](../specs/domains/learning.md) for
+the exact merge, loss and condensation contracts.
 
 ## Checkpoint and restore
 
@@ -223,5 +235,6 @@ its exact driver through the driver's normal authentication, take a
 checkpoint, verify a restore, start the new generation and test native
 acceptance. Keep the previous compatible product generation for rollback;
 update the instance release pin only after these gates. Restore requires
-separately provisioning client grants. See [the storage bridge](storage-bridge.md)
+separately provisioning client grants. See
+[storage compatibility](../specs/domains/storage.md#checkpoints-and-migrations)
 and [the fixture compatibility guide](compatibility.md).

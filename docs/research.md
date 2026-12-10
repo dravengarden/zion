@@ -1,8 +1,16 @@
+---
+description: Research evidence, native contract observations and evaluation rationale.
+---
+
 # Research decisions
 
 External results are hypotheses, not Zion measurements.
 Model, split, evidence access, context budget, latency, and judge differences
 make vendor leaderboard scores incomparable without a shared protocol.
+Canonical requirements are in [learning](../specs/domains/learning.md) and
+[retrieval](../specs/domains/retrieval.md);
+[ADR-006](../specs/decisions/adr-006-separate-recall-from-inference.md) records
+the architectural decision. This page retains research rationale and limits.
 
 ## Native contracts
 
@@ -54,12 +62,14 @@ authentication failures. Count both foreground and background cost; select
 a model only after a paired quality and cost evaluation. No particular
 model or account tier is required by the product.
 
-Consolidation is not summarization at any cost. Retain source citations,
-scope, revisions, code identifiers and conditions; reject a merge that
-drops a critical identifier or uses a candidate as a survivor. A retry
-can receive the declined identifiers, but repeated refusal should preserve
-the original records. Condense progress-log drift into current knowledge,
-without losing identifiers or inventing citations.
+Consolidation is not summarization at any cost. Loss of source citations,
+scope, revisions, critical code identifiers or conditions is a quality
+failure. The implementation's automatic grouping excludes candidates and
+its quantitative loss guards approximate preservation; they cannot prove
+that a particular critical detail survives. A retry can receive the
+declined identifiers, but repeated refusal should preserve the original
+records. Condensation aims to preserve current knowledge and its citations
+while removing progress-log drift.
 
 See [performance](performance.md) and [evaluation datasets](evaluation-dataset.md)
 for reproducible comparisons and private holdout data.

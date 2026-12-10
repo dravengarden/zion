@@ -111,9 +111,10 @@ operator sources.
 
 ### req-4z7m6r: Candidate fallback for new claims
 
-A non-operator explicit new active fact, pitfall or procedure becomes
-candidate if no verified quote shares at least two consolidation tokens
-with title/body. This heuristic is not semantic truth validation.
+A non-operator MCP put proposing a new active fact, pitfall or procedure
+becomes candidate if no verified quote shares at least two consolidation tokens
+with title/body. This heuristic is not semantic truth validation; the
+background extractor has its own [learning policy](learning.md).
 
 ### req-a8r5t2: Optimistic revisions and stale candidates
 

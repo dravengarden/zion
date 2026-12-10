@@ -35,7 +35,7 @@ lock. Publication failure must not roll back accepted memory.
 - Forgetting creates a durable logical tombstone. Git history may still
   hold older content; physical erasure is a separately authorized process.
 
-See [shared memory architecture](../../docs/shared-memory.md),
-[storage bridge](../../docs/storage-bridge.md),
+See [durable storage and recovery](../domains/storage.md),
+[learning](../domains/learning.md),
 [store](../../crates/zion/src/store.rs) and
 [operations](../../docs/operations.md).

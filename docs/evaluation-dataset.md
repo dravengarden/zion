@@ -1,3 +1,7 @@
+---
+description: Private evaluation data retention, holdouts, labels and replay.
+---
+
 # Evaluation datasets
 
 A learning and recall benchmark must preserve the evidence that was

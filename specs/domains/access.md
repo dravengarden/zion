@@ -2,8 +2,8 @@
 
 Authorization is owned by the service, not by memory text, a native provider's
 account, or a prompt's working-directory context. This contract complements
-the [HTTP API](http-api.md), [MCP surface](mcp-surface.md), [storage](storage.md) and
-[instance operations](../../docs/operations.md).
+the [HTTP API](http-api.md), [MCP surface](mcp-surface.md),
+[storage](storage.md) and [instance operations](../../docs/operations.md).
 
 ## Principals and binding
 

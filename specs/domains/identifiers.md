@@ -2,8 +2,8 @@
 
 Zion uses short typed identifiers for memory and request correlation without
 changing existing record references or cryptographic identities.
-See [short identifiers](../../docs/short-identifiers.md) for the original
-compatibility description and [the MCP surface](mcp-surface.md) for usage.
+See [storage compatibility](storage.md) and [the MCP surface](mcp-surface.md)
+for format and tool usage.
 
 ## Syntax and allocation
 
@@ -26,7 +26,8 @@ or wire schemas.
 Encode successive five-bit groups, most significant bit first.
 Memory IDs encode the first 40 raw hash bits; request IDs encode the first
 50 bits of random input. Extra low-order input bits do not alter the suffix.
-For example, the synthetic memory ID `mem-jp7swtrw` is a valid bare ID.
+For example, the synthetic IDs `mem-jp7swtrw` and `req-6fbaygwh8v`
+are valid memory and request IDs, respectively.
 
 - Verified-by: `test:crates/zion/src/model.rs::crockford_bits_use_the_full_alphabet_without_padding`
 

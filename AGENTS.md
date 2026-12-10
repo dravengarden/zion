@@ -23,14 +23,15 @@ instance data; see [contributing](CONTRIBUTING.md).
 
 Put new durable requirements and designs in [Living Specs](specs/README.md)
 and architectural decisions in `specs/decisions/`. Keep runbooks and research
-in `docs/`; do not add dated plan or design files there. Migrate existing
-contracts incrementally without removing their legacy documentation.
+in `docs/`; do not add dated plan or design files there. The legacy
+contract pages point to canonical specs; update requirements there rather
+than restoring duplicate contracts in docs.
 
 ## Data and inference
 
 - New memory and request IDs use lowercase Crockford Base32 `mem-<8>` and
   `req-<10>`; preserve existing 32-hex IDs and full cryptographic digests
-  ([short identifiers](docs/short-identifiers.md)).
+  ([short identifiers](specs/domains/identifiers.md)).
 - Primary CLI and wire identity use `zion`, `zion_http_v1`, `.zion/`,
   `ZION_SESSION_BINDING`, `X-Zion-Binding`, `zion://`, and MCP `zion-memory`
   while keeping the four `memory_*` tool names unchanged. Preserve legacy

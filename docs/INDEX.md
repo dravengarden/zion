@@ -1,23 +1,22 @@
 ---
 type: docs_index
-description: Zion product contracts, operations and research.
+description: Zion product requirements, compatibility navigation, operations and research.
 ---
 
 # Documentation index
 
-## Product contracts
+## Product contract navigation
 
-- [Shared memory architecture](shared-memory.md) — scope, storage, lifecycle,
-  retrieval and native client integration
-- [Unified direct MCP surface](direct-surface.md) — the four typed tools,
-  protocol discovery, authorization, resource bounds and compatibility aliases
-- [Short identifiers](short-identifiers.md) — typed Crockford Base32 IDs,
-  collision handling, legacy compatibility and golden checks
+Canonical requirements and decisions now live in `specs/README.md`.
+These legacy contract URLs link to the Living Specs and remain in this
+local documentation inventory as pointers, not independent requirements.
+
+- [Shared memory architecture](shared-memory.md) — architecture and domain navigation
+- [Unified direct MCP surface](direct-surface.md) — HTTP and MCP contract navigation
+- [Short identifiers](short-identifiers.md) — typed IDs and legacy reader contract
+- [Storage compatibility bridge](storage-bridge.md) — schema migration and rollback contract
 - [Compatibility and historical runtime experiments](compatibility.md) —
-  the synthetic frozen-reference fixture, deliberate wire differences and
-  retained CodeAct SDK/storage compatibility
-- [Storage compatibility bridge](storage-bridge.md) — schema-aware migration
-  and rollback
+  frozen-reference fixture provenance, regeneration and historical research
 
 ## Operations and research
 

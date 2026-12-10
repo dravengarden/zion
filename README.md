@@ -71,7 +71,8 @@ nix build .#zion
 ```
 
 See [contributing](CONTRIBUTING.md), [security](SECURITY.md), the
-[documentation index](docs/INDEX.md), [architecture](docs/shared-memory.md),
-[the MCP surface](docs/direct-surface.md), and [research decisions](docs/research.md).
+[documentation index](docs/INDEX.md), [Living Specs](specs/README.md),
+[architecture](specs/architecture/overview.md), [the MCP surface](specs/domains/mcp-surface.md)
+and [research evidence](docs/research.md).
 
 Zion is available under the [MIT License](LICENSE).
