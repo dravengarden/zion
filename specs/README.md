@@ -14,7 +14,12 @@ for the CLI and native adapter entrypoints; these files still mix independent
 command, worker, capture and transport responsibilities. Their paths are not
 duplicated in unrelated areas. Cross-interface test-only files are linked by
 verification anchors rather than treated as production policy boundaries.
-Every area keeps `requireSpec: false` until governance adoption.
+The architecture, mcp-surface, identifiers, storage, access, learning and
+retrieval areas set `requireSpec: true`: they have Living Specs and focused
+paths with only the shared invariants listed below. The integration area
+keeps `requireSpec: false` until the independent command and adapter
+responsibilities have their own file boundaries. Its changes still use the
+linked specs through ordinary spec triage.
 
 ## Shared implementation invariants
 

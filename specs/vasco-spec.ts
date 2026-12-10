@@ -16,7 +16,7 @@ export default defineSpecConfig({
         "tools/public_hygiene_allowlist.json",
       ],
       specs: ["specs/architecture/overview.md"],
-      requireSpec: false,
+      requireSpec: true,
     },
     "mcp-surface": {
       paths: [
@@ -34,7 +34,7 @@ export default defineSpecConfig({
         "specs/domains/http-api.md",
         "specs/domains/mcp-surface.md",
       ],
-      requireSpec: false,
+      requireSpec: true,
     },
     identifiers: {
       paths: [
@@ -47,7 +47,7 @@ export default defineSpecConfig({
         "crates/zion/src/json.rs",
       ],
       specs: ["specs/domains/identifiers.md"],
-      requireSpec: false,
+      requireSpec: true,
     },
     storage: {
       paths: [
@@ -63,7 +63,7 @@ export default defineSpecConfig({
         "crates/zion/src/model/time.rs",
       ],
       specs: ["specs/domains/storage.md"],
-      requireSpec: false,
+      requireSpec: true,
     },
     access: {
       paths: [
@@ -80,7 +80,7 @@ export default defineSpecConfig({
         "crates/zion/src/retrieval.rs",
       ],
       specs: ["specs/domains/access.md"],
-      requireSpec: false,
+      requireSpec: true,
     },
     learning: {
       paths: [
@@ -97,7 +97,7 @@ export default defineSpecConfig({
         "crates/zion/src/unicode_tables.rs",
       ],
       specs: ["specs/domains/learning.md"],
-      requireSpec: false,
+      requireSpec: true,
     },
     retrieval: {
       paths: [
@@ -112,7 +112,7 @@ export default defineSpecConfig({
         "crates/zion/src/unicode_tables.rs",
       ],
       specs: ["specs/domains/retrieval.md"],
-      requireSpec: false,
+      requireSpec: true,
     },
     integration: {
       paths: [
