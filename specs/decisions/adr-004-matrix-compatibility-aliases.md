@@ -42,6 +42,7 @@ Historical evaluation utilities still accept their `--matrix` binary option.
 - Compatibility does not reinstate retired CodeAct tools, nor justify
   rolling back to a reader that cannot parse newer IDs or journal schemas.
 
-See [the MCP contract](../domains/mcp-surface.md),
+See [the HTTP/transport contract](../domains/http-api.md),
+[the MCP contract](../domains/mcp-surface.md),
 [identifiers](../domains/identifiers.md) and
 [instance initialization](../../crates/zion/src/cli.rs).

@@ -2,7 +2,7 @@
 
 Authorization is owned by the service, not by memory text, a native provider's
 account, or a prompt's working-directory context. This contract complements
-the [protocol surface](mcp-surface.md), [storage](storage.md) and
+the [HTTP API](http-api.md), [MCP surface](mcp-surface.md), [storage](storage.md) and
 [instance operations](../../docs/operations.md).
 
 ## Principals and binding
@@ -42,7 +42,7 @@ are 1–160 ASCII bytes, starting alphanumeric with remaining characters
 alphanumeric or `_.:@/-`. Machine and session are trusted adapter-supplied
 identities, not independently enrolled server grants. Use stable logical
 project IDs across machine registrations, not matching folder names or
-ephemeral worktree hashes. See the [binding aliases](mcp-surface.md).
+ephemeral worktree hashes. See the [binding aliases](http-api.md).
 
 - Verified-by: `test:crates/zion/src/model.rs::every_enrolled_provider_is_its_own_principal`
 - Verified-by: `check:verify`
@@ -111,7 +111,7 @@ are keyed by resolved binding, project grants and operator flag; recheck
 disclosed records under the writer lock on read. Signed snapshots and
 cursors are bound to the resolved binding and journal/stage version and
 do not bypass current eligibility. See the
-[resource and paging contracts](mcp-surface.md).
+[resource contract](mcp-surface.md) and [paging contract](http-api.md).
 
 - Verified-by: `test:crates/zion/src/service.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
 - Verified-by: `test:crates/zion/src/service.rs::memory_resources_and_overflow_respect_candidate_and_expiry_filters`

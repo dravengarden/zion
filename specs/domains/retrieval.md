@@ -3,7 +3,7 @@
 The retrieval policy is `scoped-lexical-v4`. Ordinary recall is deterministic
 and needs no model call. Use a small initial context and explicit reads for
 details, under the [access contract](access.md) and
-[bounded MCP/HTTP contracts](mcp-surface.md). See
+[bounded HTTP](http-api.md) and [MCP](mcp-surface.md) contracts. See
 [research](../../docs/research.md) for the evidence behind policy choices.
 
 ## Eligibility and text analysis
@@ -191,7 +191,7 @@ observation time. Typed read budget is 512–65,536 bytes (default
 65,536), and /v1/get_batch accepts 1–16 bare IDs with a 64 KiB cap.
 Refuse oversize reads instead of silently truncating records. Clients
 use fresh query/list after stale tokens, as in the
-[paging contract](mcp-surface.md). MCP inline-result/overflow budgets
+[paging contract](http-api.md). MCP inline-result/overflow budgets
 are a separate layer.
 
 - Verified-by: `test:crates/zion/src/service.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`

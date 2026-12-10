@@ -25,7 +25,10 @@ export default defineSpecConfig({
         "crates/zion/src/adapters.rs",
         "crates/zion/src/metrics.rs",
       ],
-      specs: ["specs/domains/mcp-surface.md"],
+      specs: [
+        "specs/domains/http-api.md",
+        "specs/domains/mcp-surface.md",
+      ],
       requireSpec: false,
     },
     identifiers: {

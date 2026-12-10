@@ -27,9 +27,10 @@ Living Spec files are registered.
 ## specs/domains
 
 - [Client grants and memory scope](domains/access.md)
+- [Scoped HTTP API and client transport](domains/http-api.md)
 - [Agent-facing identifiers](domains/identifiers.md)
 - [Observation, evidence and incremental learning](domains/learning.md)
-- [Scoped HTTP and direct MCP surface](domains/mcp-surface.md)
+- [Direct MCP tools, discovery and resources](domains/mcp-surface.md)
 - [Scoped retrieval and automatic context](domains/retrieval.md)
 - [Durable storage and recovery](domains/storage.md)
 
