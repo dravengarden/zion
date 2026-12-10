@@ -197,7 +197,7 @@ and accepted memory. Report a generic failure to callers and keep private
 checkpoint/attempt receipts and metrics. Git subprocesses have a
 45-second deadline; recorded failure stderr is bounded and redacted.
 
-- Verified-by: `test:crates/zion/src/store.rs::git_failure_keeps_the_reason_without_credentials`
+- Verified-by: `test:crates/zion/src/store/journal.rs::git_failure_keeps_the_reason_without_credentials`
 
 ### req-q7m3v9: Protect schema upgrades and rollback
 

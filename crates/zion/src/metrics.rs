@@ -803,6 +803,12 @@ mod tests {
             include_str!("mcp.rs"),
             include_str!("service.rs"),
             include_str!("store.rs"),
+            include_str!("store/context.rs"),
+            include_str!("store/identifiers.rs"),
+            include_str!("store/journal.rs"),
+            include_str!("store/mutations.rs"),
+            include_str!("store/observations.rs"),
+            include_str!("store/queries.rs"),
         ]
         .concat();
         for (message, _) in CAPACITY_REASONS {

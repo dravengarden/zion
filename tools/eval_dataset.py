@@ -27,7 +27,7 @@ import random
 import sys
 
 BUILDER = "eval-dataset-v2"
-ASSISTANT_TAIL = 800  # RECALL_ASSISTANT_CHARS in crates/zion/src/store.rs
+ASSISTANT_TAIL = 800  # RECALL_ASSISTANT_CHARS in crates/zion/src/store/context.rs
 PER_SESSION = 3
 
 

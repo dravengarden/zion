@@ -37,5 +37,5 @@ lock. Publication failure must not roll back accepted memory.
 
 See [durable storage and recovery](../domains/storage.md),
 [learning](../domains/learning.md),
-[store](../../crates/zion/src/store.rs) and
+[store](../../crates/zion/src/store/journal.rs) and
 [operations](../../docs/operations.md).
