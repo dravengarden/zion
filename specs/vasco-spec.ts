@@ -46,12 +46,12 @@ export default defineSpecConfig({
         "crates/zion/src/transaction.rs",
         "crates/zion/src/migration.rs",
       ],
-      specs: [],
+      specs: ["specs/domains/storage.md"],
       requireSpec: false,
     },
     access: {
       paths: ["crates/zion/src/service.rs", "crates/zion/src/model.rs"],
-      specs: [],
+      specs: ["specs/domains/access.md"],
       requireSpec: false,
     },
     learning: {

@@ -25,8 +25,10 @@ Living Spec files are registered.
 
 ## specs/domains
 
+- [Client grants and memory scope](domains/access.md)
 - [Agent-facing identifiers](domains/identifiers.md)
 - [Scoped HTTP and direct MCP surface](domains/mcp-surface.md)
+- [Durable storage and recovery](domains/storage.md)
 
 <!-- vasco:auto-index:end -->
 
