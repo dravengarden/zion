@@ -906,6 +906,10 @@ mod observability_tests {
     }
 
     fn test_app(root: &Path) -> (Application, Principal, Value) {
+        test_app_with_admin(root, true)
+    }
+
+    fn test_app_with_admin(root: &Path, admin: bool) -> (Application, Principal, Value) {
         let store = Arc::new(Store::open(root).expect("open store"));
         let manifest = json!({
             "schema": 1,
@@ -923,7 +927,7 @@ mod observability_tests {
                 "provider": "claude",
                 "runtime": "host-a",
                 "projects": ["example"],
-                "admin": true,
+                "admin": admin,
             }]
         });
         let app = Application::new(store, &access).expect("new app");
@@ -932,7 +936,7 @@ mod observability_tests {
             provider: "claude".to_owned(),
             runtime: "host-a".to_owned(),
             projects: vec!["example".to_owned()],
-            admin: true,
+            admin,
         };
         let binding = json!({
             "owner": "alice",
@@ -1540,6 +1544,116 @@ mod observability_tests {
             assert_eq!(record["revision"], receipt["revision"]);
             assert_eq!(record["state"], receipt["state"]);
         }
+    }
+
+    #[test]
+    fn nonoperator_explicit_puts_use_the_same_candidate_fallback() {
+        let dir = TempRoot::new("explicit-claim");
+        let (app, principal, binding) = test_app_with_admin(dir.path(), false);
+        let bound = principal.bind(Some(&binding)).unwrap();
+        let encoded = canonical_string(&binding);
+        let (status, observation) = http_roundtrip(
+            &app,
+            "POST",
+            "/v1/observe",
+            &[],
+            Some(&json!({
+                "binding": binding,
+                "payload": {
+                    "turn": "claim-evidence",
+                    "learn": false,
+                    "events": [
+                        {"id": "u1", "role": "user", "text": "Cache inspected."},
+                        {"id": "u2", "role": "user", "text": "Capacity unconfirmed."},
+                        {"id": "t1", "role": "tool", "text": "Cache capacity: 256."},
+                    ],
+                },
+            })),
+        );
+        assert_eq!(status, 200, "{observation}");
+        // Each weak quote shares one token, but the rule needs two in
+        // a single verified excerpt, not two spread across the sources.
+        let weak = json!([
+            {"event": observation["events"][0], "quote": "Cache inspected."},
+            {"event": observation["events"][1], "quote": "Capacity unconfirmed."},
+        ]);
+        let strong = json!([
+            {"event": observation["events"][2], "quote": "Cache capacity"},
+        ]);
+        let claim = |topic: &str, kind: &str, sources: &Value| {
+            json!({
+                "operation": format!("put-{topic}"),
+                "scope": "project",
+                "topic": topic,
+                "kind": kind,
+                "title": "Cache capacity",
+                "body": "Holds 256 entries.",
+                "expected_revision": 0,
+                "sources": sources,
+            })
+        };
+
+        for kind in ["fact", "pitfall", "procedure"] {
+            for (route, policy) in [
+                ("mcp", None),
+                ("http", None),
+                ("http-policy", Some(crate::reflection::POLICY)),
+            ] {
+                for (sources, expected) in [(&weak, "candidate"), (&strong, "active")] {
+                    let topic = format!("{route}.{kind}.{expected}");
+                    let mut payload = claim(&topic, kind, sources);
+                    if let Some(policy) = policy {
+                        payload["policy"] = policy.into();
+                    }
+                    let receipt = if route == "mcp" {
+                        let (status, response) = http_roundtrip(
+                            &app,
+                            "POST",
+                            "/mcp",
+                            &[("X-Zion-Binding", &encoded)],
+                            Some(&json!({
+                                "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                                "params": {
+                                    "name": "memory_put",
+                                    "arguments": stage_payload(payload),
+                                },
+                            })),
+                        );
+                        assert_eq!(status, 200, "{response}");
+                        assert_eq!(response["result"]["isError"], false, "{response}");
+                        response["result"]["structuredContent"].clone()
+                    } else {
+                        let (status, response) = http_roundtrip(
+                            &app,
+                            "POST",
+                            "/v1/put",
+                            &[],
+                            Some(&json!({"binding": binding, "payload": payload})),
+                        );
+                        assert_eq!(status, 200, "{response}");
+                        response
+                    };
+                    assert_eq!(receipt["state"], expected, "{topic}");
+                    let mut locked = app.store.lock().unwrap();
+                    locked.refresh().unwrap();
+                    let record = locked.get(&bound, &receipt["id"]).unwrap();
+                    assert_eq!(record["state"], expected);
+                    assert_eq!(record["policy"], policy.unwrap_or("explicit-v1"));
+                }
+            }
+        }
+
+        // The trusted background caller, unlike a client-supplied policy
+        // label, explicitly selects extraction's evidence handling.
+        let mut extracted = claim("extracted.fact", "fact", &weak);
+        extracted["policy"] = crate::reflection::POLICY.into();
+        let mut dropped = Vec::new();
+        let receipt = app
+            .store
+            .put(&bound, &extracted, false, Some(&mut dropped))
+            .unwrap();
+        assert_eq!(receipt["state"], "active");
+        assert!(dropped.is_empty());
     }
 
     // Insert a historical journal record without using the new allocator.

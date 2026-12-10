@@ -111,10 +111,17 @@ operator sources.
 
 ### req-4z7m6r: Candidate fallback for new claims
 
-A non-operator MCP put proposing a new active fact, pitfall or procedure
-becomes candidate if no verified quote shares at least two consolidation tokens
-with title/body. This heuristic is not semantic truth validation; the
-background extractor has its own [learning policy](learning.md).
+A non-operator explicit put (`memory_put` or `/v1/put`) proposing a new
+active fact, pitfall or procedure becomes candidate unless at least one
+verified quote shares at least two distinct consolidation tokens with the
+concatenated title and body. These tokens are ASCII alphanumeric runs of
+at least three characters in lowercased text and CJK bigrams (U+4E00–U+9FFF).
+This is a lexical-overlap heuristic, not semantic support or truth
+validation. A caller-supplied HTTP `policy` label does not select the
+extraction path; the internal extractor has its own
+[learning policy](learning.md).
+
+- Verified-by: `test:crates/zion/src/service.rs::nonoperator_explicit_puts_use_the_same_candidate_fallback`
 
 ### req-a8r5t2: Optimistic revisions and stale candidates
 

@@ -2049,6 +2049,9 @@ pub fn put(
         // restoring may cite what earlier revisions cited.
         retained.extend(prior_sources(ledger.root(), &record_id)?);
     }
+    // Only the internal extraction caller supplies a diagnostics list. A
+    // client's policy label is metadata, not a choice of evidence policy.
+    let extracting = dropped.is_some();
     let mut sources = evidence(
         ledger,
         request.get("sources"),
@@ -2069,7 +2072,7 @@ pub fn put(
         return Err(Refusal::new("invalid", "State must be active or candidate"));
     }
     if !manual
-        && request.get("policy").is_none()
+        && !extracting
         && state == "active"
         && previous.as_ref().is_none_or(|p| p["state"] == "forgotten")
         && matches!(kind.as_str(), Some("fact" | "pitfall" | "procedure"))

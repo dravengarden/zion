@@ -179,9 +179,10 @@ proof the claim is true.
 
 Preferences require user evidence; active memories require at least one
 verified user or tool source. Assistant-only evidence may establish
-a candidate, not an active record or a nonmanual update. A new MCP
-fact, procedure or pitfall without supporting claim terms can remain
-candidate (see the [put contract](mcp-surface.md)). Candidate uncertainty
+a candidate, not an active record or a nonmanual update. A new explicit
+fact, procedure or pitfall falls back to candidate under the lexical-overlap
+[put rule](mcp-surface.md#req-4z7m6r-candidate-fallback-for-new-claims),
+shared by HTTP and MCP. Candidate uncertainty
 is not a second authoritative memory. Ordinary retrieval excludes all
 candidates; learning stops considering candidates older than 14 days
 since update, without deleting them. New evidence may revise the same
