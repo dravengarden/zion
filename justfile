@@ -9,7 +9,7 @@ verify:
     vasco check --only=index
     ruff format --check tools experiments
     ruff check tools experiments
-    rumdl check AGENTS.md README.md CONTRIBUTING.md SECURITY.md docs/*.md
+    shopt -s globstar; rumdl check AGENTS.md README.md CONTRIBUTING.md SECURITY.md docs/*.md specs/**/*.md
     test "$(readlink CLAUDE.md)" = AGENTS.md
     cargo fmt --check
     cargo clippy --locked --all-targets -- -D warnings
