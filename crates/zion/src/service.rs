@@ -1487,6 +1487,61 @@ mod observability_tests {
         })
     }
 
+    #[test]
+    fn operator_merge_refuses_candidate_members() {
+        let dir = TempRoot::new("merge-candidate");
+        let (app, _, binding) = test_app(dir.path());
+        let active_request = operator_put("op-active", "active.topic", 0, "Verified result.");
+        let active = app
+            .store
+            .put(&binding, &active_request, true, None)
+            .unwrap();
+        let mut candidate_request =
+            operator_put("op-candidate", "candidate.topic", 0, "Unconfirmed result.");
+        candidate_request["state"] = "candidate".into();
+        let candidate = app
+            .store
+            .put(&binding, &candidate_request, true, None)
+            .unwrap();
+        assert_eq!(active["state"], "active");
+        assert_eq!(candidate["state"], "candidate");
+
+        // A candidate may be neither the survivor nor a retired member,
+        // even when the proposed result cites the active member's evidence.
+        for (into, merged) in [(&active, &candidate), (&candidate, &active)] {
+            for state in ["active", "candidate"] {
+                let request = json!({
+                    "binding": binding,
+                    "payload": {
+                        "operation": format!("merge-{}-{state}", into["id"].as_str().unwrap()),
+                        "into": {"id": into["id"], "expected_revision": into["revision"]},
+                        "merged": [{"id": merged["id"], "expected_revision": merged["revision"]}],
+                        "title": active_request["title"],
+                        "body": active_request["body"],
+                        "state": state,
+                        "sources": active_request["sources"],
+                    },
+                });
+                let (status, refusal) =
+                    http_roundtrip(&app, "POST", "/v1/merge", &[], Some(&request));
+                assert_eq!(status, 400, "{refusal}");
+                assert_eq!(refusal["error"], "evidence");
+                assert_eq!(
+                    refusal["message"],
+                    "Candidate memories cannot be merged; revise them with new user or tool evidence first"
+                );
+            }
+        }
+        let mut locked = app.store.lock().unwrap();
+        locked.refresh().unwrap();
+        assert_eq!(locked.state.sequence, 2);
+        for receipt in [active, candidate] {
+            let record = locked.get(&binding, &receipt["id"]).unwrap();
+            assert_eq!(record["revision"], receipt["revision"]);
+            assert_eq!(record["state"], receipt["state"]);
+        }
+    }
+
     // Insert a historical journal record without using the new allocator.
     // Supplying an occupied short ID also lets us test a collision without
     // waiting for two real SHA-256 digests to share their first 40 bits.

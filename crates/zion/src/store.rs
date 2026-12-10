@@ -305,7 +305,7 @@ impl Store {
 
     /// Ordinary reads share recall's validity: candidate, expired and forgotten
     /// records are not found, as in `memory_read`. Merge keeps the scope-only
-    /// lookup so it can explain why a forgotten target is refused.
+    /// lookup so it can explain why a candidate or forgotten member is refused.
     pub fn get(&self, binding: &Value, id: &Value) -> Result<Value> {
         let mut ignored = OpTimings::default();
         self.get_timed(binding, id, &mut ignored)
@@ -1453,6 +1453,12 @@ impl Locked<'_> {
                     "forgotten",
                     "Forgotten memories cannot be merged",
                     409,
+                ));
+            }
+            if str_of(record, "state") == "candidate" {
+                return Err(Refusal::new(
+                    "evidence",
+                    "Candidate memories cannot be merged; revise them with new user or tool evidence first",
                 ));
             }
             if record["owner"] != target["owner"] || record["scope"] != target["scope"] {

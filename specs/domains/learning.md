@@ -238,10 +238,12 @@ candidate and forgotten records from automatic grouping.
 
 ### req-5p8g3w: Validate and atomically merge compatible revisions
 
-The operator merge path accepts a survivor and one to seven distinct
-same-owner/scope records with matching expected revisions. Refuse
-forgotten records; unlike automatic grouping, manual merge may include
-candidates. Validate title/body, kind, state and supporting excerpts
+The operator merge path accepts an active survivor and one to seven distinct
+active same-owner/scope records with matching expected revisions. Refuse
+forgotten members (409) and candidate members (`evidence`, 400), even if the
+request proposes a candidate result. As with automatic grouping, a candidate
+must be revised with new user or tool evidence before it may participate in
+a merge. Validate title/body, kind, state and supporting excerpts
 (including already verified sources from members); active and preference
 evidence rules still apply. Commit a schema-2 batch updating the
 survivor and retiring others as forgotten with `merged_into`, without
@@ -250,6 +252,7 @@ earliest creation time. Automatic merges select sources by group index,
 use a stable signature of member revisions and check revisions at commit.
 
 - Verified-by: `check:blackbox`
+- Verified-by: `test:crates/zion/src/service.rs::operator_merge_refuses_candidate_members`
 
 ### req-x7n4t6: Refuse lossy consolidation and bound retries
 
