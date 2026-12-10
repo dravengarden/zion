@@ -7,49 +7,46 @@ verify:
     just public-hygiene
     vasco spec check
     vasco check --only=index
-    ruff format --check tools experiments
-    ruff check tools experiments
     shopt -s globstar; rumdl check AGENTS.md README.md CONTRIBUTING.md SECURITY.md docs/*.md specs/**/*.md
     test "$(readlink CLAUDE.md)" = AGENTS.md
     cargo fmt --check
-    cargo clippy --locked --all-targets -- -D warnings
-    cargo test --locked
-    cargo build --locked
-    just consolidation-retry
-    just extractor-unavailable
-    just condense-check
-    just recall-context
-    just read-validity
-    just eval-archive
+    cargo clippy --workspace --locked --all-targets -- -D warnings
+    cargo build --workspace --locked
+    cargo test --workspace --locked
+    just unicode-check
 
 public-hygiene:
-    python tools/check_public_hygiene.py
-    python -m unittest discover -s tools -p 'test_public_hygiene.py'
+    cargo test --locked -p zion-memory --test public_hygiene -- --nocapture
 
-# Deterministic current-binary replay, with an immutable synthetic golden.
+# Inspect the exact bytes in a committed Git tree using current review rules.
+hygiene-ref ref:
+    ZION_HYGIENE_REF={{quote(ref)}} cargo test --locked -p zion-memory --test public_hygiene public_hygiene_gate -- --nocapture
+
 blackbox:
-    cargo test --locked --test blackbox -- --nocapture
+    cargo test --locked -p zion-memory --test blackbox -- --nocapture
 
 consolidation-retry:
-    python tools/consolidation_retry.py --zion "$(cargo metadata --format-version 1 --no-deps | python -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')/debug/zion"
+    cargo test --locked -p zion-memory --test mechanisms consolidation_retry_preserves_identifiers_or_declines
 
 extractor-unavailable:
-    python tools/extractor_unavailable.py --zion "$(cargo metadata --format-version 1 --no-deps | python -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')/debug/zion"
+    cargo test --locked -p zion-memory --test mechanisms extractor_unavailable_preserves_attempts_and_pauses_queue
 
 condense-check:
-    python tools/condense_check.py --zion "$(cargo metadata --format-version 1 --no-deps | python -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')/debug/zion"
+    cargo test --locked -p zion-memory --test mechanisms condense_keeps_evidence_rejects_loss_and_is_dry_run_safe
 
 recall-context:
-    python tools/recall_context.py --zion "$(cargo metadata --format-version 1 --no-deps | python -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')/debug/zion"
+    cargo test --locked -p zion-memory --test mechanisms recall_context_uses_only_same_session_assistant_tail
 
 read-validity:
-    python tools/read_validity.py --zion "$(cargo metadata --format-version 1 --no-deps | python -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')/debug/zion"
+    cargo test --locked -p zion-memory --test mechanisms read_validity_matches_recall_after_expiry_and_forget
 
 eval-archive:
-    python tools/eval_archive.py --zion "$(cargo metadata --format-version 1 --no-deps | python -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')/debug/zion"
+    cargo test --locked -p zion-memory --test mechanisms eval_archive_moves_expired_observations_with_original_mtime
+
+unicode-check:
+    cargo run --locked -p zion-tools -- gen-unicode --check --output crates/zion/src/unicode_tables.rs
 
 fmt:
-    ruff format tools experiments
     cargo fmt
 
 build:

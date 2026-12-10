@@ -14,8 +14,9 @@ for the CLI and native adapter entrypoints; these files still mix independent
 command, worker, capture and transport responsibilities. Their paths are not
 duplicated in unrelated areas. Cross-interface test-only files are linked by
 verification anchors rather than treated as production policy boundaries.
-The architecture, mcp-surface, identifiers, storage, access, learning and
-retrieval areas set `requireSpec: true`: they have Living Specs and focused
+The architecture, mcp-surface, identifiers, storage, access, learning,
+retrieval and evaluation areas set `requireSpec: true`: they have Living
+Specs and focused
 paths with only the shared invariants listed below. The integration area
 keeps `requireSpec: false` until the independent command and adapter
 responsibilities have their own file boundaries. Its changes still use the
@@ -44,7 +45,8 @@ that module part of the consuming area's paths.
 | `store/mutations.rs` | access, learning, mcp-surface, storage | Evidence-validated scoped revisions and explicit write policy |
 | `store/observations.rs` | learning, storage | Durable capture, jobs and evidence retention |
 | `store/queries.rs` | access, identifiers, retrieval | Bare-ID lookup, scoped eligibility and browse ordering |
-| `text.rs`, `unicode_tables.rs` | learning, retrieval | Compatible Unicode and span normalization |
+| `text.rs`, `unicode_tables.rs`, `../../zion-tools/src/unicode.rs` | learning, retrieval | Fixed Unicode and span normalization |
+| `oracle.rs` | retrieval, evaluation | Frozen-corpus ranking and measurement |
 | `migration/instance.rs` | identifiers, storage | Offline allocation and verified storage cutover |
 
 <!-- vasco:auto-index:start -->
@@ -67,6 +69,7 @@ that module part of the consuming area's paths.
 
 - [Client grants and memory scope](domains/access.md)
 - [Scoped HTTP API and client transport](domains/http-api.md)
+- [Private evaluation and operator tooling](domains/evaluation.md)
 - [Agent-facing identifiers](domains/identifiers.md)
 - [Observation, evidence and incremental learning](domains/learning.md)
 - [Direct MCP tools, discovery and resources](domains/mcp-surface.md)

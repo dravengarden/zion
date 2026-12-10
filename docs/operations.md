@@ -203,7 +203,8 @@ locks, dual directories, inconsistent journal/projection data, and unsupported
 binary private state with old references.
 
 The real command moves the former private directory to `.zion/`, rewrites
-known references and client state paths, upgrades journal schemas 1/2 to
+known references, ID-bearing paths and client state paths, upgrades
+journal schemas 1/2 to
 schema 3 and repairs projections from the journal. Memory IDs use the normal
 allocator with issued IDs reserved first. The private
 `.zion/migrations/legacy-id-map.json` contains `memory_ids` and

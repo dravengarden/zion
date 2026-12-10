@@ -72,6 +72,10 @@ for cutover, verification and rollback.
 
 ## Development
 
+All product code, maintenance tools and checks are Rust; Vasco uses its
+required static TypeScript spec configuration. The release contains only
+`zion`; build the workspace for the explicit `zion-tools` operator CLI.
+
 ```sh
 nix develop -c just verify
 nix build .#zion

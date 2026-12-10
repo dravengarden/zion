@@ -89,7 +89,7 @@ Restoring a forgotten record needs explicit operator authorization.
 
 - Verified-by: `test:crates/zion/src/service/transport/tests.rs::memory_resources_and_overflow_respect_candidate_and_expiry_filters`
 - Verified-by: `test:crates/zion/src/service/transport/tests.rs::typed_memory_ids_update_read_reload_and_forget`
-- Verified-by: `check:read-validity`
+- Verified-by: `test:crates/zion/tests/mechanisms.rs::read_validity_matches_recall_after_expiry_and_forget`
 - Verified-by: `check:blackbox`
 
 ### req-n9c6w4: Bind evidence to the destination scope

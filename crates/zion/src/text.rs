@@ -1,9 +1,7 @@
-//! Python `str` semantics the stored data depends on.
+//! Fixed Unicode 16.0 text profile for indexing, evidence spans and digests.
 //!
-//! Indexes, evidence spans and digests were produced by CPython 3.14. The
-//! character classes and case maps come from that interpreter
-//! (`tools/gen_unicode.py`), so every predicate here answers exactly as the
-//! corresponding Python expression does.
+//! Character categories and full case maps are generated from the pinned UCD
+//! by `zion-tools gen-unicode`; normalization retains the established bytes.
 
 use crate::unicode_tables as tables;
 use unicode_normalization::UnicodeNormalization;
@@ -79,10 +77,10 @@ pub fn lower(value: &str) -> String {
     out
 }
 
-/// `unicodedata.normalize("NFKC", value)` at CPython's Unicode version.
+/// NFKC at the pinned Unicode version.
 ///
 /// Normalization of assigned characters is stable across Unicode versions, so
-/// only characters the production version leaves unassigned can differ from
+/// only characters the pinned profile leaves unassigned can differ from
 /// the crate's newer tables. They are starters there, so they pass through
 /// unchanged and separate independently normalized segments.
 pub fn nfkc(value: &str) -> String {
@@ -124,7 +122,7 @@ pub fn has_content(value: &str) -> bool {
     value.chars().any(|c| !is_space(c))
 }
 
-/// `str.splitlines()`: every Python line boundary, `\r\n` counting once.
+/// Split on the fixed Unicode line boundaries, counting `\r\n` once.
 pub fn splitlines(value: &str) -> Vec<&str> {
     let mut lines = Vec::new();
     let mut start = 0;
@@ -216,14 +214,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn python_case_maps() {
+    fn unicode_case_maps() {
         assert_eq!(casefold("Straße ΣΑΣ"), "strasse σασ");
         assert_eq!(lower("İ"), "i\u{307}");
         assert_eq!(normalize("ＡＢＣ①"), "abc1");
     }
 
     #[test]
-    fn python_lines_and_space() {
+    fn unicode_lines_and_space() {
         assert_eq!(splitlines("a\r\nb\rc\u{2028}d\n"), vec!["a", "b", "c", "d"]);
         assert_eq!(splitlines(""), Vec::<&str>::new());
         assert_eq!(strip("\u{1C} x \u{3000}"), "x");

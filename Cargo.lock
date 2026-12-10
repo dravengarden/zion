@@ -1698,6 +1698,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "zion-tools"
+version = "0.5.0"
+dependencies = [
+ "serde_json",
+ "sha2 0.10.9",
+ "zion-memory",
+]
+
+[[package]]
 name = "zlib-rs"
 version = "0.6.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"

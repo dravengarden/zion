@@ -32,7 +32,7 @@ impl Default for SearchOptions<'_> {
 
 impl Store {
     /// Ordinary reads share recall's validity: candidate, expired and forgotten
-    /// records are not found, as in `memory_read`. Merge keeps the scope-only
+    /// records are not found. Merge keeps the scope-only
     /// lookup so it can explain why a candidate or forgotten member is refused.
     pub fn get(&self, binding: &Value, id: &Value) -> Result<Value> {
         let mut ignored = OpTimings::default();

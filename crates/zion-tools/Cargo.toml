@@ -1,0 +1,18 @@
+[package]
+name = "zion-tools"
+version = "0.5.0"
+edition = "2024"
+publish = false
+license = "MIT"
+description = "Private evaluation and deterministic maintenance tools for Zion"
+
+[dependencies]
+zion-memory = { path = "../zion" }
+serde_json = { version = "1", features = ["preserve_order", "arbitrary_precision"] }
+sha2 = "0.10"
+
+[lints.rust]
+warnings = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

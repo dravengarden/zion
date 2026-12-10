@@ -141,7 +141,7 @@ retry gate. A successful job clears the gate. Pending raw evidence
 survives retention as specified by storage.
 
 - Verified-by: `test:crates/zion/src/reflection.rs::unavailable_turn_names_refused_accounts_only`
-- Verified-by: `check:extractor-unavailable`
+- Verified-by: `test:crates/zion/tests/mechanisms.rs::extractor_unavailable_preserves_attempts_and_pauses_queue`
 
 ## Verified evidence and revision policy
 
@@ -268,7 +268,7 @@ declined group signatures so unchanged groups are not sent repeatedly.
 Failed driver chunks remain eligible for a later run.
 
 - Verified-by: `test:crates/zion/src/consolidation.rs::merges_must_keep_code_identifiers`
-- Verified-by: `check:consolidation-retry`
+- Verified-by: `test:crates/zion/tests/mechanisms.rs::consolidation_retry_preserves_identifiers_or_declines`
 
 ### req-c2m9h5: Condense dated progress while preserving the record
 
@@ -285,4 +285,4 @@ Consolidation/condensation dry runs propose changes without writing
 memories or applying their seen/declined state.
 
 - Verified-by: `test:crates/zion/src/consolidation.rs::drifted_records_and_condense_guards`
-- Verified-by: `check:condense-check`
+- Verified-by: `test:crates/zion/tests/mechanisms.rs::condense_keeps_evidence_rejects_loss_and_is_dry_run_safe`

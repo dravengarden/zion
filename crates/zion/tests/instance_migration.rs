@@ -266,6 +266,11 @@ fn migration_rewrites_many_ids_batches_and_private_references_without_losing_vis
         &json!({"id":raw_id,"state":"pending","attempts":0,"created_at":model::now(),"citations":[{"id":first,"revision":2}]}),
     );
     write_json(
+        &private.join(format!("index/{first}/{second}.json")),
+        &json!({"id":first,"related":second}),
+    );
+    instance.settings(json!({"extractor":[private.join("driver"),"--example"]}));
+    write_json(
         &private.join("index.json"),
         &json!({first.clone():{"id":second,"revision":2}}),
     );
@@ -324,6 +329,20 @@ fn migration_rewrites_many_ids_batches_and_private_references_without_losing_vis
             .as_str()
             .unwrap()
             .contains(mapped_first)
+    );
+    assert_eq!(planned["directories_to_rename"], 1);
+    assert!(!instance.private.join(format!("index/{first}")).exists());
+    assert_eq!(
+        read_json(
+            &instance
+                .private
+                .join(format!("index/{mapped_first}/{mapped_second}.json"))
+        )["id"],
+        mapped_first
+    );
+    assert_eq!(
+        read_json(&root.join("instance.json"))["extractor"][0],
+        instance.private.join("driver").to_str().unwrap()
     );
     assert_eq!(
         read_json(&instance.private.join("index.json"))[mapped_first]["id"],

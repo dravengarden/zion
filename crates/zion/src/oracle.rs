@@ -1,6 +1,5 @@
-//! Differential oracle: answers JSON-lines cases exactly as `tools/oracle.py`
-//! answers them with the Python implementation, so both can be compared on
-//! real instance data before any Rust code replaces the Python service.
+//! Read-only JSON-lines probes for frozen-corpus evaluation and format checks.
+//! The selected release answers search requests with its own ranking policy.
 
 use crate::evidence;
 use crate::json::{self, canonical_string};

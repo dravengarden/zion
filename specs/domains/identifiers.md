@@ -104,8 +104,9 @@ formats and entropy. The canonical JSON digest encoding remains fixed:
 compact UTF-8 JSON, sorted object
 keys and the same numeric and escape spelling, hashed with SHA-256.
 
-- Verified-by: `test:crates/zion/src/json.rs::canonical_matches_python_dumps`
-- Verified-by: `test:crates/zion/src/json.rs::floats_match_python_repr`
+- Verified-by: `test:crates/zion/src/json.rs::canonical_json_encoding_and_digest_are_stable`
+- Verified-by: `test:crates/zion/src/json.rs::float_spelling_is_canonical`
+- Verified-by: `test:crates/zion/src/json.rs::rounding_preserves_binary_value`
 - Verified-by: `check:blackbox`
 
 ## Migration and evidence

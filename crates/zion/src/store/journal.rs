@@ -520,6 +520,9 @@ fn apply_entry(state: &mut State, name: &str, operation: &Value) -> Result<()> {
         let valid = record.is_object()
             && as_int(get(record, "schema")) == Some(1)
             && model::is_memory_id(id)
+            && record
+                .get("merged_into")
+                .is_none_or(|v| v.as_str().is_some_and(model::is_memory_id))
             && !seen.contains(id)
             && matches!(
                 str_of(record, "state"),

@@ -1,4 +1,4 @@
-//! Python `json` compatibility.
+//! Canonical compact UTF-8 JSON and stable numeric spelling.
 //!
 //! `canonical` reproduces `json.dumps(value, ensure_ascii=False,
 //! sort_keys=True, separators=(",", ":"))` byte for byte. Operation keys,
@@ -249,7 +249,7 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn floats_match_python_repr() {
+    fn float_spelling_is_canonical() {
         for (value, expected) in [
             (1.0, "1.0"),
             (0.1, "0.1"),
@@ -268,7 +268,7 @@ mod tests {
     }
 
     #[test]
-    fn canonical_matches_python_dumps() {
+    fn canonical_json_encoding_and_digest_are_stable() {
         let value = json!({"b": [1, 2.5, null, true], "a": "é\n\u{1}\"\\/", "ä": {}});
         assert_eq!(
             canonical_string(&value),
@@ -281,7 +281,7 @@ mod tests {
     }
 
     #[test]
-    fn rounding_matches_python() {
+    fn rounding_preserves_binary_value() {
         assert_eq!(round(2.675, 2), 2.67);
         assert_eq!(round(1.23456789, 5), 1.23457);
         assert_eq!(round(0.5, 0), 0.0);

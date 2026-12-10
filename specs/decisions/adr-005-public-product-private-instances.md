@@ -37,4 +37,4 @@ reviewed allowances; they do not exempt other private content.
 See the [architecture overview](../architecture/overview.md),
 [evaluation datasets](../../docs/evaluation-dataset.md),
 [contributing guidance](../../CONTRIBUTING.md) and
-[public-hygiene gate](../../tools/check_public_hygiene.py).
+[Rust public-hygiene gate](../../crates/zion/tests/public_hygiene.rs).

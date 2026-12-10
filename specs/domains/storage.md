@@ -199,8 +199,9 @@ Git checkpoint and private backup. `zion migrate-instance --instance <path>
 [--dry-run]` requires a clean, committed instance and nonblocking writer
 and maintenance locks. Dry-run creates no directories, locks, files or
 Git changes. The migrator renames the old private directory and config
-paths, upgrades schema 1/2 entries to schema 3, rewrites issued IDs and
-references, repairs journal-derived projections, and records a private
+paths, upgrades schema 1/2 entries to schema 3, rewrites issued IDs,
+references and ID-bearing file/directory names, repairs journal-derived
+projections, and records a private
 `.zion/migrations/legacy-id-map.json`. Preserve operation keys, fingerprints,
 scope, revision history, state, expiry, credentials and retention timestamps.
 Validate replay and before/after memory counts, revisions and visibility;
@@ -244,4 +245,4 @@ input there preserving modification time, prune by its own window;
 otherwise delete expired input. Durable memory excerpts survive raw
 retention. See [evaluation datasets](../../docs/evaluation-dataset.md).
 
-- Verified-by: `check:eval-archive`
+- Verified-by: `test:crates/zion/tests/mechanisms.rs::eval_archive_moves_expired_observations_with_original_mtime`

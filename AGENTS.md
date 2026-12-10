@@ -9,10 +9,11 @@ session binding, authentication, compaction and execution.
 Use an isolated task checkout based on the freshly fetched default branch.
 Preserve other writers and runtime directories. Run development and checks
 through the repository's pinned Nix shell; `nix develop -c just verify` is
-the product gate. The product is the Rust crate `crates/zion`; the Python
-implementation was retired in 0.4.0. The synthetic `fixtures/blackbox`
-golden transcript is recorded from the
-current Rust binary. Preserve canonical digests and memory data; breaking
+the product gate. The Rust workspace contains the product `crates/zion`
+and explicit operator tools `crates/zion-tools`. All implementation and
+verification sources are Rust except Vasco's static `specs/vasco-spec.ts`
+configuration. The synthetic golden is recorded from the current Rust
+binary. Preserve canonical digests and memory data; breaking
 contracts ship with a one-shot migration. Document and test changes.
 Review the complete diff; never force-push shared refs.
 

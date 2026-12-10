@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/zion"]
+members = ["crates/zion", "crates/zion-tools"]
 resolver = "3"
 
 [profile.release]

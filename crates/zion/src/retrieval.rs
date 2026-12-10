@@ -178,7 +178,7 @@ pub fn analyze(value: &str) -> IndexMap<String, f64> {
                 add(&mut counts, part, 0.35);
             }
         }
-        // The legacy tokenizer has no kana, accented-word or Hangul tokens.
+        // The narrow identifier tokenizer has no kana, accented-word or Hangul tokens.
         if !counts.contains_key(&whole) && word.chars().any(|c| text::is_alpha(c) && !c.is_ascii())
         {
             add(&mut counts, whole, 1.0);

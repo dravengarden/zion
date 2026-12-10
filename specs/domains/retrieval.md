@@ -22,17 +22,21 @@ vocabulary and ranking from that eligible set, not from hidden records.
 - Verified-by: `test:crates/zion/src/service/transport/tests.rs::memory_resources_and_overflow_respect_candidate_and_expiry_filters`
 - Verified-by: `check:blackbox`
 
-### req-y6k2w8: Normalize with compatible Unicode semantics
+### req-y6k2w8: Normalize with the fixed Unicode text profile
 
 Use NFKC followed by full case folding for matching. Preserve the
-historical Python Unicode character classes, case maps, whitespace and
-line boundaries (generated tables and compatibility normalization).
+the fixed Unicode 16.0 character classes, case maps, whitespace and
+line boundaries (generated tables and Unicode normalization). Regenerate
+the tables from pinned official UCD files with the Rust generator; only
+a separately evaluated policy change can alter the profile bytes.
 Truncate byte-limited text at a UTF-8 boundary; character counts are
 code points, not UTF-8 byte lengths. Normalize for ranking without
 rewriting stored body/evidence.
 
-- Verified-by: `test:crates/zion/src/text.rs::python_case_maps`
-- Verified-by: `test:crates/zion/src/text.rs::python_lines_and_space`
+- Verified-by: `test:crates/zion/src/text.rs::unicode_case_maps`
+- Verified-by: `test:crates/zion/src/text.rs::unicode_lines_and_space`
+- Verified-by: `test:crates/zion-tools/src/unicode.rs::unicode_profile_regenerates_exactly`
+- Verified-by: `check:unicode-check`
 - Verified-by: `test:crates/zion/src/text.rs::byte_prefix_drops_partial_character`
 
 ### req-p3c8n7: Analyze names, words and multilingual text
@@ -122,7 +126,7 @@ Do not borrow another session's topic or call a model to rewrite the
 query. Blank context queries instead browse up to 16 live records in
 ID order, with no appended tail.
 
-- Verified-by: `check:recall-context`
+- Verified-by: `test:crates/zion/tests/mechanisms.rs::recall_context_uses_only_same_session_assistant_tail`
 - Verified-by: `check:blackbox`
 
 ### req-7c3m8w: Require a subject for automatic search recall
@@ -136,7 +140,7 @@ scores at least 25% of the best result. This relative floor is part
 of the current policy, not a universal confidence threshold. With no
 relevant results return the evidence header but no memory citations.
 
-- Verified-by: `check:recall-context`
+- Verified-by: `test:crates/zion/tests/mechanisms.rs::recall_context_uses_only_same_session_assistant_tail`
 - Verified-by: `check:blackbox`
 
 ### req-f4n7g2: Render bounded context with exact citations

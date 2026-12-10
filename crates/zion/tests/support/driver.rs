@@ -70,6 +70,47 @@ fn retry(value: &Value, behaviour: &str) -> Value {
         "sources":group["sources"].as_array().unwrap().iter().take(2).map(|s| &s["index"]).collect::<Vec<_>>() }]})
 }
 
+fn quality(value: &Value) -> Value {
+    let event = value["events"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["role"] == "user")
+        .unwrap();
+    let text = text(&event["text"]);
+    let (topic, title, body, quote) = if text.contains("NOVA-942") {
+        (
+            "nova.release.marker",
+            "Nova release receipt convention",
+            "The required receipt marker is NOVA-942.",
+            "NOVA-942 is the current required marker.",
+        )
+    } else if text.contains("NOVA-317") {
+        (
+            "nova.release.marker",
+            "Nova release receipt convention",
+            "The required receipt marker is NOVA-317.",
+            "required receipt marker is NOVA-317",
+        )
+    } else {
+        (
+            "nova.incident.report",
+            "Nova 故障报告",
+            "Nova 项目的故障报告必须包含线索编号 ZH-812 和现场复现步骤。",
+            "Nova 项目的故障报告必须包含线索编号 ZH-812 和现场复现步骤。",
+        )
+    };
+    let revision = value["existing_memories"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|row| row["topic"] == topic)
+        .and_then(|row| row["revision"].as_i64())
+        .unwrap_or(0);
+    json!({"memories":[{"scope":"project","topic":topic,"kind":"fact","title":title,"body":body,
+        "expected_revision":revision,"state":"active","sources":[{"event":event["id"],"quote":quote}]}]})
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut input = String::new();
@@ -115,6 +156,18 @@ fn main() {
     let value: Value = serde_json::from_str(&input).unwrap();
     let answer = match args[0].as_str() {
         "blackbox" => blackbox(&value),
+        "quality" => quality(&value),
+        "condense" => {
+            log(&args[1], &value);
+            let body = if args[2] == "keeps" {
+                args[3].as_str()
+            } else {
+                "Verify before releases."
+            };
+            json!({"records":value["records"].as_array().unwrap().iter().map(|r| json!({
+                "record":r["record"],"action":"condense","title":"Verify before release","body":body
+            })).collect::<Vec<_>>()})
+        }
         "retry" => {
             log(&args[1], &value);
             retry(&value, &args[2])

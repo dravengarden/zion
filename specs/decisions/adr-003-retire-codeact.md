@@ -25,8 +25,8 @@ not kept as legacy readers. Current atomic merge uses the shared writer.
 
 - Agents compose bounded reads and explicit writes using the four
   current tools; authorization and evidence checks remain server-owned.
-- The `runtime/` and `experiments/` trees are historical research tooling,
-  not a deployed execution surface.
+- Retired runtime and research tooling is removed from the product tree;
+  its implementation is available in Git history.
 - Refresh discovery caches when rolling forward from retired catalogs.
 - Any future guest runtime requires a separate design, security assessment
   and acceptance suite; archived schemas are not authorization to execute.

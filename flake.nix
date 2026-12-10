@@ -43,16 +43,26 @@
         default = self.packages.${pkgs.stdenv.hostPlatform.system}.zion;
       });
       devShells = forAll (pkgs: {
-        default = pkgs.mkShell {
+        default = let
+          ucd = pkgs.runCommand "zion-ucd-16.0.0" {
+            nativeBuildInputs = [ pkgs.unzip ];
+            src = pkgs.fetchurl {
+              url = "https://www.unicode.org/Public/zipped/16.0.0/UCD.zip";
+              hash = "sha256-yG3YHysUpDsMwGSqX4mqckE4aAHjXFnHmE5XmDJjTrI=";
+            };
+          } ''
+            mkdir -p "$out"
+            unzip -j "$src" UnicodeData.txt CaseFolding.txt SpecialCasing.txt -d "$out"
+          '';
+        in pkgs.mkShell {
+          ZION_UCD_DIR = ucd;
           # See the zion package: jemalloc's -Werror configure probes.
           CFLAGS = "-O1";
-          # Python runs the development tools under tools/ only.
-          packages = [ pkgs.python3 pkgs.just pkgs.ruff pkgs.rumdl pkgs.git
-            pkgs.shellcheck pkgs.shfmt pkgs.nodejs
+          packages = [ pkgs.just pkgs.rumdl pkgs.git
             pkgs.cargo pkgs.rustc pkgs.clippy pkgs.rustfmt
             vasco.packages.${pkgs.stdenv.hostPlatform.system}.default ]
             ++ pkgs.lib.optionals pkgs.stdenv.isLinux
-              [ pkgs.bubblewrap pkgs.gcc pkgs.pkg-config pkgs.libseccomp ];
+              [ pkgs.gcc pkgs.pkg-config ];
         };
       });
     };

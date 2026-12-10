@@ -256,9 +256,10 @@ fn replace_refs(value: &str, map: &IdMap) -> String {
 
 fn migrate_path(value: &str) -> String {
     value
-        .replace("/.matrix/", "/.zion/")
-        .replace("/.matrix", "/.zion")
-        .replace(".matrix/", ".zion/")
+        .split('/')
+        .map(|part| if part == ".matrix" { ".zion" } else { part })
+        .collect::<Vec<_>>()
+        .join("/")
 }
 
 /// These fields are identities or cryptographic material, not record refs.
@@ -302,7 +303,10 @@ fn rewrite(value: &mut Value, memory: &IdMap, requests: &IdMap) -> Result<()> {
             }
         }
         Value::Object(object) => {
-            let measurement = object.contains_key("action") && object.contains_key("at");
+            let measurement = object.contains_key("action")
+                && object.contains_key("at")
+                && object.contains_key("cohort")
+                && object.contains_key("outcome");
             // Observation event IDs and turn identities are not memory IDs.
             let event = object.contains_key("role") && object.contains_key("text");
             let mut result = Map::new();
@@ -377,14 +381,20 @@ fn verify_records(before: &Records, after: &Records, map: &IdMap) -> Result<()> 
     Ok(())
 }
 
-fn files(root: &Path, relative: &Path, output: &mut Vec<PathBuf>) -> Result<()> {
+fn files(
+    root: &Path,
+    relative: &Path,
+    output: &mut Vec<PathBuf>,
+    directories: &mut Vec<PathBuf>,
+) -> Result<()> {
     for entry in disk::read_dir(root.join(relative))? {
         let entry = entry?;
         let name = entry.file_name();
         let path = relative.join(name);
         let kind = entry.file_type()?;
         if kind.is_dir() {
-            files(root, &path, output)?;
+            directories.push(path.clone());
+            files(root, &path, output, directories)?;
         } else if kind.is_file() {
             output.push(path);
         } else {
@@ -405,7 +415,10 @@ fn json_lines(raw: &[u8]) -> Result<Vec<Value>> {
 }
 
 fn is_measurement(value: &Value) -> bool {
-    value.get("action").is_some() && value.get("at").is_some()
+    value.get("action").is_some()
+        && value.get("at").is_some()
+        && value.get("cohort").is_some()
+        && value.get("outcome").is_some()
 }
 
 fn collect_requests(value: &Value, ids: &mut BTreeSet<String>) {
@@ -554,6 +567,7 @@ struct Change {
 
 struct Plan {
     changes: Vec<Change>,
+    directories: Vec<(PathBuf, PathBuf)>,
     destinations: BTreeSet<PathBuf>,
     sources: BTreeSet<PathBuf>,
 }
@@ -562,6 +576,7 @@ impl Plan {
     fn new() -> Self {
         Self {
             changes: Vec::new(),
+            directories: Vec::new(),
             destinations: BTreeSet::new(),
             sources: BTreeSet::new(),
         }
@@ -603,6 +618,42 @@ impl Plan {
         });
         Ok(())
     }
+}
+
+fn mapped_path(relative: &Path, memory: &IdMap, requests: &IdMap) -> Result<PathBuf> {
+    let name = relative.to_str().ok_or_else(fs::corrupt)?;
+    Ok(PathBuf::from(replace_ids(
+        name,
+        if relative.starts_with("feedback") {
+            requests
+        } else {
+            memory
+        },
+    )))
+}
+
+fn directory_plan(
+    plan: &mut Plan,
+    directories: &[PathBuf],
+    memory: &IdMap,
+    requests: &IdMap,
+) -> Result<()> {
+    // Parent moves precede child moves. Files use the already-mapped parent
+    // but their original basename until the per-file replacement executes.
+    for relative in directories {
+        let parent = relative.parent().ok_or_else(fs::corrupt)?;
+        let from = Path::new(".zion")
+            .join(mapped_path(parent, memory, requests)?)
+            .join(relative.file_name().ok_or_else(fs::corrupt)?);
+        let to = Path::new(".zion").join(mapped_path(relative, memory, requests)?);
+        if !plan.destinations.insert(to.clone()) {
+            return Err(refuse("Migration directory rename would collide"));
+        }
+        if from != to {
+            plan.directories.push((from, to));
+        }
+    }
+    Ok(())
 }
 
 fn private_plan(
@@ -661,24 +712,29 @@ fn private_plan(
                     }
                 }
             }
-        } else if let Ok(value) = std::str::from_utf8(&raw) {
+        } else if let Ok(value) = std::str::from_utf8(&raw)
+            && !value.contains('\0')
+        {
             converted = replace_refs(value, memory).into_bytes();
         } else if memory
             .keys()
             .any(|id| raw.windows(id.len()).any(|bytes| bytes == id.as_bytes()))
+            || raw
+                .windows(b"matrix://".len())
+                .any(|bytes| bytes == b"matrix://")
         {
             return Err(refuse(
                 "Unsupported binary private state contains an old memory reference",
             ));
         }
-        let name = relative.to_str().ok_or_else(fs::corrupt)?;
-        let renamed = if relative.starts_with("feedback") {
-            replace_ids(name, requests)
-        } else {
-            replace_ids(name, memory)
-        };
-        let from = Path::new(".zion").join(relative);
-        let to = Path::new(".zion").join(renamed);
+        let from = Path::new(".zion")
+            .join(mapped_path(
+                relative.parent().ok_or_else(fs::corrupt)?,
+                memory,
+                requests,
+            )?)
+            .join(relative.file_name().ok_or_else(fs::corrupt)?);
+        let to = Path::new(".zion").join(mapped_path(relative, memory, requests)?);
         plan.add(
             root,
             Some(path.strip_prefix(root).map_err(|_| fs::corrupt())?),
@@ -693,13 +749,30 @@ fn private_plan(
 fn manifest_and_ignore(plan: &mut Plan, root: &Path, mut manifest: Value) -> Result<()> {
     manifest["storage_schema"] = STORAGE_SCHEMA.into();
     manifest["product_version"] = crate::VERSION.into();
+    if let Some(argv) = manifest["extractor"].as_array_mut() {
+        for arg in argv {
+            if let Some(text) = arg.as_str() {
+                *arg = migrate_path(text).into();
+            }
+        }
+    }
     let mut bytes = canonical(&manifest);
     bytes.push(b'\n');
     let path = PathBuf::from("instance.json");
     plan.add(root, Some(&path), Some(path.clone()), path.clone(), bytes)?;
     let path = PathBuf::from(".gitignore");
     let raw = disk::read_to_string(root.join(&path))?;
-    let mut ignore = migrate_path(&raw);
+    let mut ignore = raw
+        .split_inclusive('\n')
+        .map(|line| {
+            let path = line.trim_end_matches('\n');
+            format!(
+                "{}{}",
+                migrate_path(path),
+                if line.ends_with('\n') { "\n" } else { "" }
+            )
+        })
+        .collect::<String>();
     if !ignore
         .lines()
         .any(|line| matches!(line, ".zion/" | "/.zion/"))
@@ -811,6 +884,7 @@ fn install(
             "root": root, "rename_private_directory": old_private,
             "source_checkpoint": git(root, &["rev-parse", "--verify", "HEAD"])?.trim(),
             "files": plan.changes.iter().map(|c| json!({"from":c.from,"to":c.to})).collect::<Vec<_>>(),
+            "directories": plan.directories,
         })),
     )?;
     for (i, change) in plan.changes.iter().enumerate() {
@@ -818,6 +892,7 @@ fn install(
     }
     let mut applied = Vec::new();
     let mut moved_private = false;
+    let mut moved_directories = Vec::new();
     let mut staged_git = false;
     let mut committed = false;
     let result = (|| {
@@ -825,6 +900,14 @@ fn install(
             disk::rename(root.join(".matrix"), root.join(".zion"))?;
             moved_private = true;
             File::open(root)?.sync_all()?;
+        }
+        for (from, to) in &plan.directories {
+            if root.join(to).exists() {
+                return Err(refuse("Migration directory destination already exists"));
+            }
+            disk::rename(root.join(from), root.join(to))?;
+            moved_directories.push((from, to));
+            File::open(root.join(to).parent().ok_or_else(fs::corrupt)?)?.sync_all()?;
         }
         for (i, change) in plan.changes.iter().enumerate() {
             let to = root.join(&change.to);
@@ -852,6 +935,14 @@ fn install(
             root,
             &["check-ignore", ".zion/migrations/legacy-id-map.json"],
         )?;
+        if !git(
+            root,
+            &["ls-files", "--others", "--exclude-standard", "--", ".zion"],
+        )?
+        .is_empty()
+        {
+            return Err(refuse("Migrated private files must remain ignored by Git"));
+        }
         // Stage precisely the changed durable files, including deleted old
         // projection names. Never stage private state or unrelated paths.
         let mut paths = BTreeSet::new();
@@ -904,6 +995,9 @@ fn install(
                 if let Some(from) = &change.from {
                     disk::rename(stage.join(format!("old-{i}")), root.join(from))?;
                 }
+            }
+            for (from, to) in moved_directories.into_iter().rev() {
+                disk::rename(root.join(to), root.join(from))?;
             }
             if moved_private {
                 disk::rename(root.join(".zion"), root.join(".matrix"))?;
@@ -959,14 +1053,17 @@ pub fn migrate_instance(root: &Path, dry_run: bool) -> Result<Value> {
     let before = old_records(&entries, schema)?;
     let memory = memory_map(&before)?;
     let mut paths = Vec::new();
-    files(&private, Path::new(""), &mut paths)?;
+    let mut directories = Vec::new();
+    files(&private, Path::new(""), &mut paths, &mut directories)?;
     paths.sort();
+    directories.sort_by_key(|p| (p.components().count(), p.clone()));
     let requests = request_map(&private, &paths, &entries)?;
     let signatures = signature_map(&private, &paths, &before, &memory)?;
     let converted = convert_entries(&entries, &memory, &requests)?;
     let after = replay_entries(&converted)?;
     verify_records(&before, &after, &memory)?;
     let mut plan = Plan::new();
+    directory_plan(&mut plan, &directories, &memory, &requests)?;
     manifest_and_ignore(&mut plan, &root, manifest)?;
     for (name, entry) in &converted {
         let path = Path::new("journal").join(name);
@@ -994,7 +1091,7 @@ pub fn migrate_instance(root: &Path, dry_run: bool) -> Result<Value> {
     let mut report = json!({"status": if dry_run { "planned" } else { "migrated" }, "dry_run": dry_run,
         "from_storage_schema": schema, "storage_schema": STORAGE_SCHEMA, "rename_private_directory": old,
         "memory_ids": memory.len(), "request_ids": requests.len(), "journal_entries": entries.len(),
-        "files_to_change": plan.changes.len(), "before": summary(&before), "after": summary(&after), "visibility_verified":true,
+        "files_to_change": plan.changes.len(), "directories_to_rename": plan.directories.len(), "before": summary(&before), "after": summary(&after), "visibility_verified":true,
         "source_checkpoint": revision});
     if dry_run {
         return Ok(report);

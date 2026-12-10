@@ -1,5 +1,13 @@
 {
   "hex_literals": {
+    "crates/zion-tools/src/unicode.rs": {
+      "reason": "Exact SHA-256 pins of official Unicode 16.0 UCD data files",
+      "values": [
+        "ff58e5823bd095166564a006e47d111130813dcf8bf234ef79fa51a870edb48f",
+        "6f1f9c588eb4a5c718d9e8f93b782685e5c7fec872cf05e8e6878053599e09bb",
+        "8d5de354eef79f2395a54c9c7dcebbaf3d30fc962d0f85611ea97aa973a0c451"
+      ]
+    },
     "crates/zion/Cargo.toml": {
       "reason": "Pinned public Blitz Git revision",
       "values": [
@@ -26,22 +34,15 @@
         "00000000000000000000000000000000",
         "0123456789abcdef0123456789abcdef"
       ]
-    },
-    "experiments/api-retrieval-shell/probe.py": {
-      "reason": "Public pinned runtime executable digests",
-      "values": [
-        "a388ebe7e39a68f9ec15e8543a215fc45c45dcbd1411a5d0a3efb6365d100e73",
-        "e1698a3d5c6c0798fee4fd3b5cc816651f460c63d390a7a26ea4beb0b1884100"
-      ]
     }
   },
   "reviewed_files": {
     "Cargo.lock": {
       "reason": "Public registry checksums and pinned public Blitz dependency revision",
-      "sha256": "f4fdf99f2a29ca9c9ad8d45f14e6c875375128ad9d75b26c2266c6163d4dfe08"
+      "sha256": "06b6edf468ccf208729b9917e780c27727b88acf2abda404d1ef03f0b6847383"
     },
     "fixtures/blackbox/base.tar.gz": {
-      "reason": "Synthetic empty legacy base with known fake credentials and neutral archive metadata",
+      "reason": "Historical synthetic migration input with known fake credentials and neutral archive metadata",
       "sha256": "6da0beb8d85ddc4d0625a086bdef0714bc1e5834804e9379c6e06d3e8a48ac92"
     },
     "fixtures/blackbox/scenario.json": {
@@ -55,10 +56,6 @@
     "flake.lock": {
       "reason": "Public pinned nixpkgs and Vasco dependencies and their build input hashes",
       "sha256": "cd14a9458fb4e0bc92cc8c73ba962202e1a863157278756421d8c2b0dbbdd18b"
-    },
-    "runtime/dependencies.json": {
-      "reason": "Public runtime package integrity and binary digests",
-      "sha256": "167f9c7e7922ff2a4cc150abc4949e1a04a224526aca247809674686f7e79279"
     }
   }
 }

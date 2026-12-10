@@ -4,7 +4,7 @@ Zion provides shared, long-term memory for coding agents. The `zion` Rust
 binary contains the HTTP service, MCP stdio relay, instance-management CLI
 and optional background worker. It can be used directly or through an
 optional agent-control integration. The release package on Linux is a
-static executable; Python is used by development and evaluation tools.
+static executable; development, evaluation and verification use Rust.
 
 The service owns scoped reads, journaled writes and evidence validation.
 The journal is authoritative; Markdown projections and search indexes are
@@ -39,11 +39,27 @@ credentials, raw observations, evaluation receipts and deployment identity.
 Each private instance owns its configuration, data and release pin.
 Public fixtures must be synthetic. The product verification gate must
 check tracked and new nonignored files, including specifications, for
-private content and instance-state paths.
+private content and instance-state paths. Inspect the synthetic archive
+without extracting it. Reviewed pins limit exact public dependencies and
+fixtures; they never exempt private names or credential scans.
 
-- Verified-by: `test:tools/test_public_hygiene.py::HygieneTest::test_binary_private_paths_and_symlinks_fail_closed`
-- Verified-by: `test:tools/test_public_hygiene.py::HygieneTest::test_specs_are_scanned_as_tracked_and_untracked_files`
+- Verified-by: `test:crates/zion/tests/public_hygiene.rs::binary_private_paths_and_symlinks_fail_closed`
+- Verified-by: `test:crates/zion/tests/public_hygiene.rs::specs_are_scanned_as_tracked_and_untracked_files`
 - Verified-by: `check:public-hygiene`
+
+### req-r7k2v4: Rust product and maintenance toolchain
+
+The repository's implementation, deterministic checks, fixture drivers
+and operator tools are Rust. The sole TypeScript source is Vasco's
+required static spec configuration DSL. Retired execution and interpreter
+tooling lives in Git history. The Linux release packages only the `zion`
+service binary; workspace `zion-tools` is explicit operator tooling, not
+part of the service runtime. The pinned shell verifies current synthetic
+mechanisms, public-tree hygiene, and byte-exact Unicode regeneration.
+
+- Verified-by: `test:crates/zion/tests/public_hygiene.rs::language_gate_allows_only_vasco_typescript`
+- Verified-by: `check:public-hygiene`
+- Verified-by: `check:unicode-check`
 
 ## Integration and acceptance
 
@@ -85,7 +101,8 @@ rollback assessment; use a separate instance or shadow evaluation.
 Promote only demonstrated improvements. Storage changes require a
 dry-run migration and restore drill before instance rollout.
 
-See [performance](../../docs/performance.md) and
+See [evaluation tools](../domains/evaluation.md),
+[performance](../../docs/performance.md) and
 [evaluation datasets](../../docs/evaluation-dataset.md) for methods,
 not guarantees that a particular provider integration has passed.
 

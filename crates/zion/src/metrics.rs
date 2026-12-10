@@ -162,7 +162,7 @@ pub fn uuid4() -> String {
     json::hex(&bytes)
 }
 
-/// A measurement value: integers stay integers, as in the Python events.
+/// A measurement value: integer counts stay integers.
 #[derive(Clone, Copy)]
 pub enum Measure {
     Int(i64),

@@ -16,22 +16,21 @@ The product gate is model-independent:
 
 ```sh
 nix develop -c just verify
-nix develop -c cargo build --locked
+nix develop -c cargo build --workspace --locked
 ```
 
-The synthetic black-box fixture, extraction/forgetting tests and scope
-checks protect correctness before comparing speed. The Rust port can also
-compare its pure functions with an independently supplied historical Python
-reference via `tools/differential.py`; it reads an explicitly selected
-instance and never writes it. A public comparison should use a wholly
-synthetic instance.
+The synthetic black-box fixture, Rust integration tests and scope checks
+protect correctness before comparing speed. The retained JSON-lines
+`zion oracle` supports explicit read-only format and frozen retrieval
+probes. Historical interpreter comparisons and guest runtime experiments
+are in Git history, not dependencies of the gate.
 
 For MCP transport/catalog and retrieval measurements:
 
 ```sh
-nix develop -c cargo build --locked
+nix develop -c cargo build --workspace --locked
 nix develop -c target/debug/zion surface
-nix develop -c python tools/benchmark_retrieval.py \
+nix develop -c target/debug/zion-tools benchmark \
   --zion target/debug/zion --output /tmp/zion-benchmark.json
 ```
 
@@ -46,8 +45,7 @@ class, warmup, concurrency and budget equal when comparing releases.
 Measure cache construction and restarts separately. Repeat runs rather
 than promoting a change from one sample. Observe both resident and peak
 memory; allocator retention and repeated JSON copies can make idle memory
-misleading. Prefer immutable shared record snapshots over copies while
-preserving scope and writer-lock boundaries.
+misleading. Preserve scope and writer-lock boundaries when comparing retrieval changes.
 
 ## Private operational feedback
 
@@ -69,11 +67,12 @@ private report snapshots. Retain only the required private feedback history.
 
 ## Quality comparisons
 
-Use `tools/evaluate.py --driver <private-argv.json> --report <new-report.json>`
+Use `zion-tools evaluate --driver <private-argv.json> --report <new-report.json>`
 for the synthetic cross-provider learning, isolation, correction,
 forgetting, restart and multilingual quality checks. An extractor driver
-must be intentionally configured. The deterministic product gate never
-invokes a real model; native quality and actual agent acceptance remain
+must be intentionally configured. The deterministic product gate uses
+only a synthetic fixture driver and
+never invokes a real model; native quality and actual agent acceptance remain
 separate checks.
 
 For a paired evaluation, freeze the journal and observations, use a

@@ -13,8 +13,9 @@ Persistence and client compatibility have independent lifecycles.
 
 The product is the Rust crate and the `zion` executable, with a static
 Linux release package from the pinned Nix toolchain. The Python service
-was retired in 0.4.0. Python remains useful for development, differential
-checks and evaluations; it is not a service runtime. Git checkpointing
+was retired in 0.4.0. Development, evaluation and verification now use
+Rust as well; `zion-tools` is a separate workspace maintenance executable.
+Git checkpointing
 and an explicitly configured extractor still use their external executables.
 
 Preserve canonical digests and durable memory. As amended by
