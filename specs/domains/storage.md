@@ -60,7 +60,7 @@ JSON metadata (without body) in `---` delimiters followed by the Markdown
 body; they are not an alternate import or write interface.
 
 - Verified-by: `test:crates/zion/src/service.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ### req-p6n9w3: Retain both journal entry formats
 
@@ -112,7 +112,7 @@ Preserve the nonmanual stale-candidate recovery exception in the
 revisions, not a separate expected-revision field.
 
 - Verified-by: `test:crates/zion/src/service.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ### req-g9c2t7: Forget with a durable tombstone
 
@@ -127,7 +127,7 @@ sources. Prior Git history remains; physical erasure requires a separately
 authorized history and backup purge.
 
 - Verified-by: `test:crates/zion/src/service.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ## Historical staged transactions
 
@@ -169,7 +169,7 @@ binding equals the resolved binding. Otherwise return status unknown,
 including for schema-1 entries. Preserve receipts after reopening.
 
 - Verified-by: `test:crates/zion/src/service.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ## Checkpoints and migrations
 
@@ -184,7 +184,7 @@ Checkpoint receipts record revision, sequence, changed, pushed and time.
 A continuous worker attempts maintenance at startup and periodically
 (default 900 seconds); a pre-migration checkpoint is operator-managed.
 
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ### req-k5h9p2: Isolate optional backup publication
 
@@ -216,7 +216,7 @@ roll back to a schema-1-only reader after a batch is committed. Stopping
 services and validating restore are operator prerequisites, not automatic
 actions of this command.
 
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ### req-f8p2w6: Explicit, read-only native import
 
@@ -233,7 +233,7 @@ before importing; the command does not implement a dry-run or automatic
 rollback.
 
 - Verified-by: `test:crates/zion/src/cli.rs::initialize_uses_zion_by_default_and_excludes_both_private_paths`
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ### req-d6x9k3: Retain raw input privately
 
@@ -246,4 +246,4 @@ input there preserving modification time, prune by its own window;
 otherwise delete expired input. Durable memory excerpts survive raw
 retention. See [evaluation datasets](../../docs/evaluation-dataset.md).
 
-- Verified-by: `check:verify`
+- Verified-by: `check:eval-archive`

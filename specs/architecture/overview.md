@@ -42,7 +42,7 @@ private content and instance-state paths.
 
 - Verified-by: `test:tools/test_public_hygiene.py::HygieneTest::test_binary_private_paths_and_symlinks_fail_closed`
 - Verified-by: `test:tools/test_public_hygiene.py::HygieneTest::test_specs_are_scanned_as_tracked_and_untracked_files`
-- Verified-by: `check:verify`
+- Verified-by: `check:public-hygiene`
 
 ## Integration and acceptance
 

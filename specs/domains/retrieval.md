@@ -20,7 +20,7 @@ vocabulary and ranking from that eligible set, not from hidden records.
 
 - Verified-by: `test:crates/zion/src/service.rs::mcp_direct_surface_exposes_four_tools_batch_get_and_empty_query_list`
 - Verified-by: `test:crates/zion/src/service.rs::memory_resources_and_overflow_respect_candidate_and_expiry_filters`
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ### req-y6k2w8: Normalize with compatible Unicode semantics
 
@@ -61,7 +61,7 @@ Return positive-score hits in descending score order, ties broken by
 ID; the historical search response rounds score to five decimals and
 reports matched channels. An unmatched query produces no results.
 
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ### req-t6w9q2: Protect exact code symbols
 
@@ -73,7 +73,7 @@ protected matches instead boost score (1.5 per matched protected
 term), since a whole prompt or transcript may mention unrelated symbols.
 
 - Verified-by: `test:crates/zion/src/retrieval.rs::protected_terms`
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ### req-m7h3x9: Limit typo recall to small lexical expansions
 
@@ -85,7 +85,7 @@ adds 0.15 for that query term. No expansion in exact mode or explicitly
 protected search; never guess a different protected version or symbol.
 
 - Verified-by: `test:crates/zion/src/retrieval.rs::edits`
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ### req-4n8v5k: Keep search modes deterministic
 
@@ -98,7 +98,7 @@ A query with no analyzable terms and no results reports
 `unsupported_query`. Do not invoke inference from ordinary recall or
 silently treat a blank explicit query as a full-corpus search.
 
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ### req-k2r5y7: Keep indexes disposable and scoped
 
@@ -122,7 +122,8 @@ Do not borrow another session's topic or call a model to rewrite the
 query. Blank context queries instead browse up to 16 live records in
 ID order, with no appended tail.
 
-- Verified-by: `check:verify`
+- Verified-by: `check:recall-context`
+- Verified-by: `check:blackbox`
 
 ### req-7c3m8w: Require a subject for automatic search recall
 
@@ -135,7 +136,8 @@ scores at least 25% of the best result. This relative floor is part
 of the current policy, not a universal confidence threshold. With no
 relevant results return the evidence header but no memory citations.
 
-- Verified-by: `check:verify`
+- Verified-by: `check:recall-context`
+- Verified-by: `check:blackbox`
 
 ### req-f4n7g2: Render bounded context with exact citations
 
@@ -148,7 +150,7 @@ for rendered memories. A citation identifies a revision; it is not a
 permission or substitute for checking the current record.
 
 - Verified-by: `test:crates/zion/src/service.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ### req-w8v2t5: Suppress repeated bodies, not current eligibility
 
@@ -161,7 +163,7 @@ explicit context reset, eviction or process restart allows full
 re-injection. Always select eligible current results first so the
 repeat cache cannot bring back a forgotten/expired record.
 
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ## Explicit reads and budgets
 
@@ -178,7 +180,7 @@ hits or page with a cursor instead of serializing an unbounded corpus.
 List refuses when the budget cannot fit a result and cursor.
 
 - Verified-by: `test:crates/zion/src/service.rs::mcp_direct_surface_exposes_four_tools_batch_get_and_empty_query_list`
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ### req-q5k8p4: Read current and revision-specific views
 
@@ -196,7 +198,7 @@ are a separate layer.
 
 - Verified-by: `test:crates/zion/src/service.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
 - Verified-by: `test:crates/zion/src/service.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ## Availability and evolution
 

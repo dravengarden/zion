@@ -21,7 +21,7 @@ per-request metadata.
 
 - Verified-by: `test:crates/zion/src/mcp.rs::protocol_and_resource_errors_are_actionable_without_rejected_values`
 - Verified-by: `test:crates/zion/src/service.rs::early_legacy_handshake_falls_back_and_explicit_calls_are_text_only`
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ### req-3r6n9c: Modern discovery and routing
 
@@ -34,7 +34,8 @@ the modern version in discovery. Modern results include
 `resultType: "complete"` and `_meta["io.modelcontextprotocol/serverInfo"]`;
 legacy results omit these fields.
 
-- Verified-by: `check:verify`
+- Verified-by: `test:crates/zion/src/mcp.rs::protocol_and_resource_errors_are_actionable_without_rejected_values`
+- Verified-by: `check:blackbox`
 
 ### req-k8v4t2: One closed catalog
 
@@ -50,7 +51,7 @@ Publish read-only hints for search/get, destructive hints for put/forget;
 all have `idempotentHint: true` and `openWorldHint: false`.
 
 - Verified-by: `test:crates/zion/src/mcp.rs::catalog_is_ordered_closed_and_audited`
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ### req-y5m7g2: Tool refusals versus protocol errors
 
@@ -77,7 +78,7 @@ returns `items` in ID order, snapshot and nullable next-page cursor.
 Both carry `requestId`; the underlying MCP page budget is 64 KiB.
 
 - Verified-by: `test:crates/zion/src/service.rs::mcp_direct_surface_exposes_four_tools_batch_get_and_empty_query_list`
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ### req-7g2t9k: Get by bare ID
 
@@ -106,7 +107,7 @@ recent as the existing evidence floor. The operator grant retains manual
 operator sources.
 
 - Verified-by: `test:crates/zion/src/mcp.rs::validation_errors_identify_schema_location_and_safe_corrections`
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ### req-4z7m6r: Candidate fallback for new claims
 
@@ -131,7 +132,7 @@ identity; repeats preserve ID/revision/state/sequence. Samples are separate.
 
 - Verified-by: `test:crates/zion/src/service.rs::http_binding_header_aliases_and_conflicts`
 - Verified-by: `test:crates/zion/src/service.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ### req-h4k8r5: Logical forgetting
 
@@ -141,7 +142,7 @@ Exclude from recall/resources; preserve retry receipt, refuse stale
 revisions. Prior Git history remains.
 
 - Verified-by: `test:crates/zion/src/service.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ## Resource bounds
 

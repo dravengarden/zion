@@ -20,7 +20,7 @@ return 404. Retain `status`, `checkpoint`, `report`, `feedback`, `observe`,
 `read`, `list` and `receipt`. Historical search differs from typed
 query/read/list views.
 
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ### req-4p9m2x: Authenticate and authorize before access
 
@@ -34,7 +34,7 @@ records. Checkpoint/report/feedback/manual merge require operator privilege;
 non-operator status returns only readiness/version.
 
 - Verified-by: `test:crates/zion/src/model.rs::every_enrolled_provider_is_its_own_principal`
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ### req-r8n3c5: Bound the transports
 
@@ -66,7 +66,7 @@ routing metadata. Preserve request IDs; valid notifications have no reply
 (HTTP 202). `--surface legacy` and `--surface direct` are aliases, not A/B
 routing. Golden replay checks stdio/HTTP parity.
 
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ### req-8t3k6m: Binding environment aliases
 
@@ -88,7 +88,8 @@ or `unavailable`. Opaque signed tokens bind to the resolved binding,
 journal sequence and snapshot stage, TTL 30 seconds. Invalid/stale tokens
 require fresh search/list; cursors must also match filters.
 
-- Verified-by: `check:verify`
+- Verified-by: `test:crates/zion/src/service.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
+- Verified-by: `check:blackbox`
 
 ### req-n7q3p6: Retire guest execution
 
@@ -102,4 +103,4 @@ Keep storage transaction validation, not guest execution. See
 
 - Verified-by: `test:crates/zion/src/schema.rs::sdk_labels_share_identical_declarations`
 - Verified-by: `test:crates/zion/src/service.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`

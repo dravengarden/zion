@@ -106,7 +106,7 @@ keys and the same numeric and escape spelling, hashed with SHA-256.
 
 - Verified-by: `test:crates/zion/src/json.rs::canonical_matches_python_dumps`
 - Verified-by: `test:crates/zion/src/json.rs::floats_match_python_repr`
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ## Compatibility and evidence
 
@@ -131,4 +131,4 @@ unaffected digests, subject to the explicit intentional differences.
 Random request IDs are normalized in the replay; the ID and metrics tests
 check their typed format and correlation behavior.
 
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`

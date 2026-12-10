@@ -17,7 +17,7 @@ access. Reject a foreign browser Origin against Host. Instance bearer
 credentials are distinct from native inference credentials. Keep them
 private; client adapters load private nonsymlink configuration files.
 
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ### req-7w4n9c: Enroll providers separately
 
@@ -45,7 +45,7 @@ project IDs across machine registrations, not matching folder names or
 ephemeral worktree hashes. See the [binding aliases](http-api.md).
 
 - Verified-by: `test:crates/zion/src/model.rs::every_enrolled_provider_is_its_own_principal`
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ## Record visibility and evidence
 
@@ -71,7 +71,7 @@ expose hidden record contents.
 
 - Verified-by: `test:crates/zion/src/service.rs::short_id_collisions_probe_past_visible_and_hidden_records_in_staged_writes`
 - Verified-by: `test:crates/zion/src/service.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ### req-v8t2x5: Separate recall eligibility from mutation scope
 
@@ -88,7 +88,8 @@ Restoring a forgotten record needs explicit operator authorization.
 
 - Verified-by: `test:crates/zion/src/service.rs::memory_resources_and_overflow_respect_candidate_and_expiry_filters`
 - Verified-by: `test:crates/zion/src/service.rs::mixed_memory_ids_update_read_reload_and_forget_without_renaming`
-- Verified-by: `check:verify`
+- Verified-by: `check:read-validity`
+- Verified-by: `check:blackbox`
 
 ### req-n9c6w4: Bind evidence to the destination scope
 
@@ -102,7 +103,7 @@ Retained verified excerpts may survive raw retention. Revoke supporting
 events on explicit forget for nonmanual writes across that owner's
 scopes. Do not trust a caller's proposed evidence role or provenance.
 
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ### req-p4y7m2: Bind private cached results to authorization
 
@@ -115,7 +116,7 @@ do not bypass current eligibility. See the
 
 - Verified-by: `test:crates/zion/src/service.rs::mcp_overflow_is_bounded_and_revalidates_revisions_and_scope`
 - Verified-by: `test:crates/zion/src/service.rs::memory_resources_and_overflow_respect_candidate_and_expiry_filters`
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ## Operator boundary and refusals
 
@@ -133,7 +134,7 @@ merge, grant management or guest execution. Local instance CLI maintenance
 (including native import) is an operator/filesystem boundary, not a
 bearer-authenticated API.
 
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ### req-5r9h3x: Fail closed on rejected access and writes
 
@@ -159,4 +160,4 @@ or stale cached record as a substitute.
 
 - Verified-by: `test:crates/zion/src/service.rs::mcp_argument_refusals_are_tool_errors_with_actionable_hints`
 - Verified-by: `test:crates/zion/src/service.rs::get_rejects_decorated_revision_with_syntax_hint_and_records_citations_on_ok`
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`

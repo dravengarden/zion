@@ -50,7 +50,7 @@ the observation. Durably queue a pending job unless `learn: false`
 admission bound (503), rather than evict pending evidence.
 
 - Verified-by: `test:crates/zion/src/model.rs::redaction`
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ## Reflection and extraction
 
@@ -65,7 +65,7 @@ cleanup bounds abandoned subprocesses. An extractor proposes deltas,
 never gains memory-write authority. Use its own authorized native
 CLI/account or API; do not copy credentials or require a specific model.
 
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ### req-v7q2p4: Separate instructions from evidence in the native driver
 
@@ -124,7 +124,7 @@ or at least one accepted entry completes; all refused entries reject.
 Member jobs finish with their lead.
 
 - Verified-by: `test:crates/zion/src/reflection.rs::coalescing_and_qualifying`
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ### req-g3m7n5: Bound retries without spending unavailable-account attempts
 
@@ -141,7 +141,7 @@ retry gate. A successful job clears the gate. Pending raw evidence
 survives retention as specified by storage.
 
 - Verified-by: `test:crates/zion/src/reflection.rs::unavailable_turn_names_refused_accounts_only`
-- Verified-by: `check:verify`
+- Verified-by: `check:extractor-unavailable`
 
 ## Verified evidence and revision policy
 
@@ -160,7 +160,7 @@ Verify scope and provenance as in [access](access.md).
 
 - Verified-by: `test:crates/zion/src/evidence.rs::spans_survive_whitespace_escapes_and_gutters`
 - Verified-by: `test:crates/zion/src/evidence.rs::json_pointer_provenance`
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ### req-w2y6h9: Preserve provenance without admitting unverifiable sources
 
@@ -189,7 +189,7 @@ topic using the stale-candidate recovery rule. Do not infer forgetting
 or restoration from model output.
 
 - Verified-by: `test:crates/zion/src/service.rs::memory_resources_and_overflow_respect_candidate_and_expiry_filters`
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ### req-h6q9c4: Refuse older independent evidence
 
@@ -249,7 +249,7 @@ revoking their evidence. Preserve the survivor ID/scope/expiry and
 earliest creation time. Automatic merges select sources by group index,
 use a stable signature of member revisions and check revisions at commit.
 
-- Verified-by: `check:verify`
+- Verified-by: `check:blackbox`
 
 ### req-x7n4t6: Refuse lossy consolidation and bound retries
 
@@ -264,7 +264,7 @@ declined group signatures so unchanged groups are not sent repeatedly.
 Failed driver chunks remain eligible for a later run.
 
 - Verified-by: `test:crates/zion/src/consolidation.rs::merges_must_keep_code_identifiers`
-- Verified-by: `check:verify`
+- Verified-by: `check:consolidation-retry`
 
 ### req-c2m9h5: Condense dated progress while preserving the record
 
@@ -281,4 +281,4 @@ Consolidation/condensation dry runs propose changes without writing
 memories or applying their seen/declined state.
 
 - Verified-by: `test:crates/zion/src/consolidation.rs::drifted_records_and_condense_guards`
-- Verified-by: `check:verify`
+- Verified-by: `check:condense-check`
